@@ -97,6 +97,9 @@ describe Shrine::Plugins::DataUri do
 
         io = @shrine.data_uri("data:,raw content")
         assert_equal "raw content", io.read
+
+        io = @shrine.data_uri("data:,1+1%3D2")
+        assert_equal "1+1=2", io.read
       end
 
       it "handles base64 data URIs" do
