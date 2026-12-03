@@ -3,9 +3,9 @@
 require "base64"
 require "strscan"
 if RUBY_VERSION >= "4.0"
-  require "cgi/escape" # CGI.unescape
+  require "cgi/escape" # CGI.unescapeURIComponent
 else
-  require "cgi/util" # cgi/escape on Ruby < 4.0 doesn't fully define CGI.unescape
+  require "cgi/util" # cgi/escape on Ruby < 4.0 doesn't fully define CGI.unescapeURIComponent
 end
 require "stringio"
 require "forwardable"
@@ -75,7 +75,7 @@ class Shrine
         # Creates an IO-like object from parsed data URI.
         def create_data_file(info, filename: nil)
           content_type = info[:content_type] || DEFAULT_CONTENT_TYPE
-          content      = info[:base64] ? Base64.decode64(info[:data]) : CGI.unescape(info[:data])
+          content      = info[:base64] ? Base64.decode64(info[:data]) : CGI.unescapeURIComponent(info[:data])
 
           data_file = Shrine::DataFile.new(content, content_type: content_type, filename: filename)
           info[:data].clear
