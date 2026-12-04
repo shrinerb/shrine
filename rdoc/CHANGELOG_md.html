@@ -11,7 +11,7 @@
   <meta name="keywords" content="ruby,documentation,CHANGELOG">
   <meta
     name="description"
-    content="CHANGELOG: Allow Down 6. x (@janko) ## 3."
+    content="CHANGELOG: github. net_http`, which means `Down."
   >
 
 
@@ -23,7 +23,7 @@
 
 
 
-    <meta property="og:description" content="Allow Down 6. x (@janko) ## 3.">
+    <meta property="og:description" content="github. net_http`, which means `Down.">
 
 
 
@@ -35,7 +35,7 @@
 
 
 
-    <meta name="twitter:description" content="Allow Down 6. x (@janko) ## 3.">
+    <meta name="twitter:description" content="github. net_http`, which means `Down.">
 
 
 
@@ -751,6 +751,12 @@
                   </li>
 
                   <li>
+                    <a href="./doc/release_notes/3_12_0_md.html">
+                      3.12.0
+                    </a>
+                  </li>
+
+                  <li>
                     <a href="./doc/release_notes/3_2_0_md.html">
                       3.2.0
                     </a>
@@ -874,6 +880,34 @@
 </nav>
 
 <main role="main" aria-label="Page CHANGELOG.md">
+
+<span id="label-3.12.0+-282026-12-04-29" class="legacy-anchor"></span>
+<h2 id="3120-2026-12-04"><a href="#3120-2026-12-04"><a href="doc/release_notes/3_12_0_md.html">3.12.0</a> (2026-12-04)</a></h2>
+<ul><li>
+<p><code>download_endpoint</code> – Require the <code>:secret_key</code> option and always sign download URLs, so that attackers cannot build URLs for arbitrary files in any registered storage or choose the response <code>Content-Type</code> and filename through metadata (<a href="https://github.com/shrinerb/shrine/security/advisories/GHSA-w8v6-8q68-85pf">GHSA-w8v6-8q68-85pf</a>) (@janko)</p>
+</li><li>
+<p><code>download_endpoint</code> – Allow <code>:secret_key</code> without <code>:expires_in</code> for non-expiring signed URLs (@janko)</p>
+</li><li>
+<p><code>download_endpoint</code> – Add <code>X-Content-Type-Options: nosniff</code> header to file responses (@janko)</p>
+</li><li>
+<p><code>download_endpoint</code> – Return <code>403 Forbidden</code> instead of raising <code>NoMethodError</code> when the signature query parameter is missing (@janko)</p>
+</li><li>
+<p><code>remote_url</code> – Refuse URLs and redirects resolving to private IP addresses by passing <code>allow_private: false</code> to the downloader, which can be disabled with <code>allow_private: true</code>; custom downloaders now need to accept the <code>:allow_private</code> keyword argument (@janko)</p>
+</li><li>
+<p><code>remote_url</code> – Allow passing <code>:net_http</code>, <code>:http</code> or <code>:httpx</code> as <code>:downloader</code> to use the corresponding Down backend, defaulting to <code>:net_http</code>, which means <code>Down.backend</code> is no longer used (@janko)</p>
+</li><li>
+<p>Require Down 6.1.2+ (@janko)</p>
+</li><li>
+<p><code>file_system</code> – Reject ids resolving to the storage directory itself (e.g. <code>&quot;&quot;</code> or <code>&quot;.&quot;</code>), so that a submitted cached file with such an id cannot move the whole cache directory on promotion with <code>move: true</code> (<a href="https://github.com/shrinerb/shrine/security/advisories/GHSA-v6vc-5f2v-5rj8">GHSA-v6vc-5f2v-5rj8</a>) (@janko)</p>
+</li><li>
+<p><code>file_system</code> – Refuse to move or delete directories in <code>FileSystem#upload</code> with <code>move: true</code> and <code>FileSystem#delete</code> (<a href="https://github.com/shrinerb/shrine/security/advisories/GHSA-v6vc-5f2v-5rj8">GHSA-v6vc-5f2v-5rj8</a>) (@janko)</p>
+</li><li>
+<p><code>file_system</code> – Stop cleaning empty directories at the storage directory, instead of continuing into its parent directories (<a href="https://github.com/shrinerb/shrine/security/advisories/GHSA-v6vc-5f2v-5rj8">GHSA-v6vc-5f2v-5rj8</a>) (@janko)</p>
+</li><li>
+<p><code>remove_invalid</code> – Only delete invalid files that were uploaded by the attacher, and just deassign cached files assigned from data (e.g. form params), which could belong to other users (<a href="https://github.com/shrinerb/shrine/security/advisories/GHSA-v6vc-5f2v-5rj8">GHSA-v6vc-5f2v-5rj8</a>) (@janko)</p>
+</li><li>
+<p><code>store_dimensions</code> – Block untrusted libvips loaders in the <code>:ruby_vips</code> analyzer, so that unvalidated uploads cannot reach loaders that haven’t been fuzzed (<a href="https://github.com/shrinerb/shrine/security/advisories/GHSA-gx57-4cm3-73qj">GHSA-gx57-4cm3-73qj</a>) (@janko)</p>
+</li></ul>
 
 <span id="label-3.11.1+-282026-11-22-29" class="legacy-anchor"></span>
 <h2 id="3111-2026-11-22"><a href="#3111-2026-11-22"><a href="doc/release_notes/3_11_1_md.html">3.11.1</a> (2026-11-22)</a></h2>

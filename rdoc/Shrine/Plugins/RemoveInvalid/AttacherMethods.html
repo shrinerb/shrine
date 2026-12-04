@@ -760,6 +760,12 @@
                   </li>
 
                   <li>
+                    <a href="../../../doc/release_notes/3_12_0_md.html">
+                      3.12.0
+                    </a>
+                  </li>
+
+                  <li>
                     <a href="../../../doc/release_notes/3_2_0_md.html">
                       3.2.0
                     </a>
@@ -888,6 +894,8 @@
       </summary>
       <ul class="nav-list" role="directory">
 
+        <li class="calls-super" ><a href="#method-i-upload">upload</a></li>
+
         <li class="calls-super" ><a href="#method-i-validate">validate</a></li>
 
       </ul>
@@ -980,6 +988,62 @@
        <header>
          <h3 id="public-instance-untitled-methods"><a href="#public-instance-untitled-methods">Public Instance Methods</a></h3>
        </header>
+
+
+      <div id="method-i-upload" class="method-detail anchor-link ">
+        <div class="method-header">
+          <div class="method-heading-group">
+
+              <div class="method-heading">
+                <a href="#method-i-upload" title="Link to this method">
+                  <span class="method-name">upload</span>
+                  <span class="method-args">(...)</span>
+                </a>
+              </div>
+
+
+
+          </div>
+
+
+            <div class="method-controls">
+              <details class="method-source-toggle">
+                <summary><span class="method-source-icon" aria-hidden="true">{}</span> Source</summary>
+              </details>
+            </div>
+
+        </div>
+
+
+          <div class="method-source-code" id="upload-source">
+            <pre class="ruby"><span class="ruby-comment"># File lib/shrine/plugins/remove_invalid.rb</span>
+<span class="line-num">20</span> <span class="ruby-keyword">def</span> <span class="ruby-identifier">upload</span>(...)
+<span class="line-num">21</span>   <span class="ruby-identifier">uploaded_file</span> = <span class="ruby-keyword">super</span>
+<span class="line-num">22</span>   (<span class="ruby-ivar">@remove_invalid_uploaded</span> ||= []) <span class="ruby-operator">&lt;&lt;</span> <span class="ruby-identifier">uploaded_file</span>
+<span class="line-num">23</span>   <span class="ruby-identifier">uploaded_file</span>
+<span class="line-num">24</span> <span class="ruby-keyword">end</span></pre>
+          </div>
+
+
+
+        <div class="method-description">
+
+
+          <p>Remembers files uploaded by this attacher, so that only those are deleted when invalid.</p>
+
+
+            <div class="method-calls-super">
+              Calls superclass method
+              
+            </div>
+
+        </div>
+
+
+
+
+
+      </div>
 
 
       <div id="method-i-validate" class="method-detail anchor-link ">

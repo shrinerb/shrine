@@ -760,6 +760,12 @@
                   </li>
 
                   <li>
+                    <a href="../../../doc/release_notes/3_12_0_md.html">
+                      3.12.0
+                    </a>
+                  </li>
+
+                  <li>
                     <a href="../../../doc/release_notes/3_2_0_md.html">
                       3.2.0
                     </a>
@@ -1009,13 +1015,13 @@
 
           <div class="method-source-code" id="remote_url-source">
             <pre class="ruby"><span class="ruby-comment"># File lib/shrine/plugins/remote_url.rb</span>
-<span class="line-num">55</span> <span class="ruby-keyword">def</span> <span class="ruby-identifier">remote_url</span>(<span class="ruby-identifier">url</span>, <span class="ruby-operator">**</span><span class="ruby-identifier">options</span>)
-<span class="line-num">56</span>   <span class="ruby-identifier">options</span> = { <span class="ruby-value">max_size</span><span class="ruby-value">:</span> <span class="ruby-identifier">opts</span>[<span class="ruby-value">:</span><span class="ruby-value">remote_url</span>][<span class="ruby-value">:</span><span class="ruby-value">max_size</span>] }.<span class="ruby-identifier">merge</span>(<span class="ruby-identifier">options</span>)
-<span class="line-num">57</span> 
-<span class="line-num">58</span>   <span class="ruby-identifier">instrument_remote_url</span>(<span class="ruby-identifier">url</span>, <span class="ruby-identifier">options</span>) <span class="ruby-keyword">do</span>
-<span class="line-num">59</span>     <span class="ruby-identifier">download_remote_url</span>(<span class="ruby-identifier">url</span>, <span class="ruby-identifier">options</span>)
-<span class="line-num">60</span>   <span class="ruby-keyword">end</span>
-<span class="line-num">61</span> <span class="ruby-keyword">end</span></pre>
+<span class="line-num">68</span> <span class="ruby-keyword">def</span> <span class="ruby-identifier">remote_url</span>(<span class="ruby-identifier">url</span>, <span class="ruby-operator">**</span><span class="ruby-identifier">options</span>)
+<span class="line-num">69</span>   <span class="ruby-identifier">options</span> = <span class="ruby-identifier">opts</span>[<span class="ruby-value">:</span><span class="ruby-value">remote_url</span>].<span class="ruby-identifier">slice</span>(<span class="ruby-value">:</span><span class="ruby-value">max_size</span>, <span class="ruby-value">:</span><span class="ruby-value">allow_private</span>).<span class="ruby-identifier">merge</span>(<span class="ruby-identifier">options</span>)
+<span class="line-num">70</span> 
+<span class="line-num">71</span>   <span class="ruby-identifier">instrument_remote_url</span>(<span class="ruby-identifier">url</span>, <span class="ruby-identifier">options</span>) <span class="ruby-keyword">do</span>
+<span class="line-num">72</span>     <span class="ruby-identifier">download_remote_url</span>(<span class="ruby-identifier">url</span>, <span class="ruby-identifier">options</span>)
+<span class="line-num">73</span>   <span class="ruby-keyword">end</span>
+<span class="line-num">74</span> <span class="ruby-keyword">end</span></pre>
           </div>
 
 
