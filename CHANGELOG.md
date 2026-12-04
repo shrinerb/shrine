@@ -22,6 +22,8 @@
 
 * `remove_invalid` – Only delete invalid files that were uploaded by the attacher, and just deassign cached files assigned from data (e.g. form params), which could belong to other users ([GHSA-v6vc-5f2v-5rj8](https://github.com/shrinerb/shrine/security/advisories/GHSA-v6vc-5f2v-5rj8)) (@janko)
 
+* `store_dimensions` – Block untrusted libvips loaders in the `:ruby_vips` analyzer, so that unvalidated uploads cannot reach loaders that haven't been fuzzed ([GHSA-gx57-4cm3-73qj](https://github.com/shrinerb/shrine/security/advisories/GHSA-gx57-4cm3-73qj)) (@janko)
+
 ## 3.11.1 (2026-11-22)
 
 * Allow Down 6.x (@janko)

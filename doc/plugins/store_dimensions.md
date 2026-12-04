@@ -45,6 +45,13 @@ The following analyzers are supported:
 | `:mini_magick` | Uses the [mini_magick] gem to extract dimensions from File objects. If non-file IO object is given it will be temporarily downloaded to disk. |
 | `:ruby_vips`   | Uses the [ruby-vips] gem to extract dimensions from File objects. If non-file IO object is given it will be temporarily downloaded to disk.   |
 
+Note that metadata is extracted on attachment, before validations run, so the
+analyzer is given untrusted files. The `:ruby_vips` analyzer therefore calls
+`Vips.block_untrusted(true)` (libvips 8.13+), which globally disables libvips
+loaders that haven't been fuzzed, same as the [image_processing] gem does. When
+using the `:mini_magick` analyzer, make sure your ImageMagick [security
+policy][imagemagick policy] restricts which coders can be used.
+
 You can also create your own custom dimensions analyzer, where you can reuse
 any of the built-in analyzers. The analyzer is a lambda that accepts an IO
 object and returns width and height as a two-element array, or `nil` if
@@ -145,3 +152,5 @@ plugin :store_dimensions, log_subscriber: nil
 [fastimage]: https://github.com/sdsykes/fastimage
 [mini_magick]: https://github.com/minimagick/minimagick
 [ruby-vips]: https://github.com/libvips/ruby-vips
+[image_processing]: https://github.com/janko/image_processing
+[imagemagick policy]: https://imagemagick.org/script/security-policy.php

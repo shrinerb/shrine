@@ -68,6 +68,14 @@ describe Shrine::Plugins::StoreDimensions do
         assert_nil @shrine.extract_dimensions(fakeio)
       end
     end
+
+    it "blocks untrusted loaders" do
+      radiance = "#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 1 +X 1\n\x80\x80\x80\x81".b
+
+      assert_logged(/SHRINE WARNING: Error occurred/) do
+        assert_nil @shrine.extract_dimensions(fakeio(radiance))
+      end
+    end
   end unless ENV["CI"]
 
   describe "with instrumentation" do

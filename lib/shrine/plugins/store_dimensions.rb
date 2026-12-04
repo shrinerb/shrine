@@ -136,6 +136,9 @@ class Shrine
         def extract_with_ruby_vips(io)
           require "vips"
 
+          # Don't run unfuzzed loaders (e.g. magickload, svgload) on untrusted input.
+          Vips.block_untrusted(true) if Vips.respond_to?(:block_untrusted) && !ENV["VIPS_BLOCK_UNTRUSTED"]
+
           begin
             Shrine.with_file(io) { |file| Vips::Image.new_from_file(file.path).size }
           rescue Vips::Error => error
