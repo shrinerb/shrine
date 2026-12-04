@@ -14,6 +14,14 @@
 
 * Require Down 6.1.2+ (@janko)
 
+* `file_system` – Reject ids resolving to the storage directory itself (e.g. `""` or `"."`), so that a submitted cached file with such an id cannot move the whole cache directory on promotion with `move: true` ([GHSA-v6vc-5f2v-5rj8](https://github.com/shrinerb/shrine/security/advisories/GHSA-v6vc-5f2v-5rj8)) (@janko)
+
+* `file_system` – Refuse to move or delete directories in `FileSystem#upload` with `move: true` and `FileSystem#delete` ([GHSA-v6vc-5f2v-5rj8](https://github.com/shrinerb/shrine/security/advisories/GHSA-v6vc-5f2v-5rj8)) (@janko)
+
+* `file_system` – Stop cleaning empty directories at the storage directory, instead of continuing into its parent directories ([GHSA-v6vc-5f2v-5rj8](https://github.com/shrinerb/shrine/security/advisories/GHSA-v6vc-5f2v-5rj8)) (@janko)
+
+* `remove_invalid` – Only delete invalid files that were uploaded by the attacher, and just deassign cached files assigned from data (e.g. form params), which could belong to other users ([GHSA-v6vc-5f2v-5rj8](https://github.com/shrinerb/shrine/security/advisories/GHSA-v6vc-5f2v-5rj8)) (@janko)
+
 ## 3.11.1 (2026-11-22)
 
 * Allow Down 6.x (@janko)

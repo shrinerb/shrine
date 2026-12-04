@@ -15,10 +15,21 @@ class Shrine
           deassign if errors.any?
         end
 
+        # Remembers files uploaded by this attacher, so that only those are
+        # deleted when invalid.
+        def upload(...)
+          uploaded_file = super
+          (@remove_invalid_uploaded ||= []) << uploaded_file
+          uploaded_file
+        end
+
         private
 
         def deassign
-          destroy
+          # Only delete files that this attacher uploaded. Cached files
+          # assigned from data (e.g. form submissions) could belong to other
+          # users, so we only deassign them.
+          destroy if remove_invalid_uploaded?(file)
 
           if changed?
             load_data @previous.data
@@ -30,6 +41,10 @@ class Shrine
           # `load_data` bypasses `Attacher#set`, so when the model plugin is
           # loaded the record attribute needs to be synced manually.
           write if respond_to?(:write)
+        end
+
+        def remove_invalid_uploaded?(file)
+          @remove_invalid_uploaded&.include?(file)
         end
       end
     end

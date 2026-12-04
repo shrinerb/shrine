@@ -329,6 +329,14 @@ describe Shrine::Storage::FileSystem do
   end
 
   describe "#clean" do
+    it "doesn't delete directories above the storage directory" do
+      @storage = file_system("#{root}/a/b")
+      @storage.upload(fakeio, "c/foo.jpg")
+      @storage.delete("c/foo.jpg")
+      refute File.exist?("#{root}/a/b/c")
+      assert File.directory?("#{root}/a/b")
+    end
+
     it "deletes empty directories up the hierarchy" do
       @storage.upload(fakeio, "a/a/a/a.jpg")
       @storage.delete("a/a/a/a.jpg")
@@ -363,10 +371,28 @@ describe Shrine::Storage::FileSystem do
       assert_raises(Shrine::Error) { @storage.delete_prefixed(id) }
     end
 
+    # ids resolving to the storage directory itself are rejected
+    ["", ".", "./", "a/..", "a/../"].each do |id|
+      assert_raises(Shrine::Error) { @storage.path(id) }
+      assert_raises(Shrine::Error) { @storage.delete(id) }
+      assert_raises(Shrine::Error) { @storage.upload(fakeio, id) }
+      assert_raises(Shrine::Error) { @storage.delete_prefixed(id) }
+    end
+    assert @storage.exists?("foo.jpg")
+
     # legitimate ids (including ones with harmless `..` segments) still work
     assert_equal "#{root}/foo.jpg",       @storage.path("foo.jpg").to_s
     assert_equal "#{root}/a/b/c.jpg",     @storage.path("a/b/c.jpg").to_s
     assert_equal "#{root}/a/b/../c.jpg",  @storage.path("a/b/../c.jpg").to_s # stays within root
+  end
+
+  it "refuses to move or delete directories" do
+    @shrine.new(:file_system).upload(fakeio, location: "a/foo.jpg")
+    directory = @shrine.uploaded_file(id: "a", storage: :file_system)
+
+    assert_raises(Shrine::Error) { @storage.upload(directory, "bar", move: true) }
+    assert_raises(Shrine::Error) { directory.delete }
+    assert directory.storage.exists?("a/foo.jpg")
   end
 
   def assert_permissions(expected, path)

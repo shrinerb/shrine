@@ -24,4 +24,13 @@ photo.valid?       #=> false
 photo.image        #=> #<Shrine::UploadedFile id="foo" ...>
 ```
 
+Only files that were uploaded by the attacher are deleted. Cached files assigned
+from data (e.g. JSON from a hidden form field) are only deassigned, because
+they could have been uploaded by another user.
+
+```rb
+photo.image = '{"id":"bar","storage":"cache"}' # validation fails, assignment is reverted
+photo.image #=> nil (cached file "bar" is not deleted)
+```
+
 [remove_invalid]: https://github.com/shrinerb/shrine/blob/master/lib/shrine/plugins/remove_invalid.rb

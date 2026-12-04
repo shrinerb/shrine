@@ -84,6 +84,8 @@ class Shrine
       # it's empty.
       def delete(id)
         path = path(id)
+        raise Shrine::Error, "cannot delete #{id.inspect}, it's a directory" if path.directory?
+
         path.delete
         clean(path) if clean?
       rescue Errno::ENOENT
@@ -115,13 +117,14 @@ class Shrine
 
       # Returns the full path to the file. Raises Shrine::Error if the id would
       # resolve to a location outside of the storage #directory (e.g. an id
-      # containing `../` path traversal sequences in attacker-controlled data).
+      # containing `../` path traversal sequences in attacker-controlled data),
+      # or to the storage #directory itself (e.g. an id of `""` or `"."`).
       def path(id)
         path = directory.join(id.gsub("/", File::SEPARATOR))
         expanded = path.expand_path
 
-        unless expanded == directory || expanded.to_s.start_with?("#{directory}#{File::SEPARATOR}")
-          raise Shrine::Error, "path #{id.inspect} resolves outside of the storage directory"
+        unless expanded.to_s.start_with?("#{directory}#{File::SEPARATOR}")
+          raise Shrine::Error, "path #{id.inspect} doesn't resolve to a location inside the storage directory"
         end
 
         path
@@ -132,7 +135,9 @@ class Shrine
       # Cleans all empty subdirectories up the hierarchy.
       def clean(path)
         path.dirname.ascend do |pathname|
-          if Dir.empty?(pathname) && pathname != directory
+          break unless pathname.to_s.start_with?("#{directory}#{File::SEPARATOR}")
+
+          if Dir.empty?(pathname)
             pathname.rmdir
           else
             break
@@ -152,8 +157,11 @@ class Shrine
         if io.respond_to?(:path)
           FileUtils.mv io.path, path
         else
-          FileUtils.mv io.storage.path(io.id), path
-          io.storage.clean(io.storage.path(io.id)) if io.storage.clean?
+          source = io.storage.path(io.id)
+          raise Shrine::Error, "cannot move #{io.id.inspect}, it's not a file" unless source.file?
+
+          FileUtils.mv source, path
+          io.storage.clean(source) if io.storage.clean?
         end
       end
 

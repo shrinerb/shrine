@@ -25,6 +25,29 @@ describe Shrine::Plugins::RemoveInvalid do
         assert_nil @attacher.file
       end
 
+      it "doesn't delete invalid cached files assigned from data" do
+        cached_file = @attacher.upload(fakeio, :cache)
+        @attacher.class.validate { errors << "error" }
+        @attacher = @attacher.class.new
+        @attacher.assign(cached_file.to_json)
+
+        assert cached_file.exists?
+        assert_nil @attacher.file
+        refute @attacher.changed?
+      end
+
+      it "deletes invalid files uploaded by the attacher after assigning data" do
+        cached_file = @attacher.upload(fakeio, :cache)
+        @attacher = @attacher.class.new
+        @attacher.assign(cached_file.to_json)
+        @attacher.class.validate { errors << "error" }
+        file = @attacher.assign(fakeio)
+
+        refute file.exists?
+        assert cached_file.exists?
+        assert_equal cached_file, @attacher.file
+      end
+
       it "assigns back the previous file" do
         previous_file = @attacher.attach(fakeio)
         @attacher.class.validate { errors << "error" }
