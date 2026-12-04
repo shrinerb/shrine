@@ -18,16 +18,29 @@ class Shrine
 
       DOWNLOADER = -> (url, **options) { Down.download(url, **options) }
 
+      # Down backends that can be passed to the :downloader option.
+      BACKENDS = { net_http: :NetHttp, http: :Http, httpx: :Httpx }
+
       def self.load_dependencies(uploader, **)
         uploader.plugin :validation
       end
 
       def self.configure(uploader, log_subscriber: LOG_SUBSCRIBER, **opts)
-        uploader.opts[:remote_url] ||= { downloader: DOWNLOADER, allow_private: false }
+        uploader.opts[:remote_url] ||= { downloader: :net_http, allow_private: false }
         uploader.opts[:remote_url].merge!(opts)
 
         unless uploader.opts[:remote_url].key?(:max_size)
           fail Error, "The :max_size option is required for remote_url plugin"
+        end
+
+        downloader = uploader.opts[:remote_url][:downloader]
+
+        if downloader.is_a?(Symbol)
+          unless BACKENDS.key?(downloader)
+            fail Error, "unknown :downloader #{downloader.inspect} for remote_url plugin, supported values are: #{BACKENDS.keys.map(&:inspect).join(", ")}"
+          end
+
+          require "down/#{downloader}"
         end
 
         # instrumentation plugin integration
@@ -63,13 +76,21 @@ class Shrine
         private
 
         def download_remote_url(url, options)
-          opts[:remote_url][:downloader].call(url, **options)
+          remote_url_downloader.call(url, **options)
         rescue Down::TooLarge
           fail DownloadError, "remote file too large"
         rescue Down::Error
           fail DownloadError, "remote file not found"
         rescue DownloadError
           fail # re-raise
+        end
+
+        # Returns the Down backend for symbol downloaders, otherwise the
+        # custom downloader.
+        def remote_url_downloader
+          downloader = opts[:remote_url][:downloader]
+          downloader = Down.const_get(BACKENDS.fetch(downloader)).method(:download) if downloader.is_a?(Symbol)
+          downloader
         end
 
         # Sends a `remote_url.shrine` event for instrumentation plugin.

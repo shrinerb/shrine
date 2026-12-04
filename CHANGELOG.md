@@ -2,6 +2,8 @@
 
 * `remote_url` – Refuse URLs and redirects resolving to private IP addresses by passing `allow_private: false` to the downloader, which can be disabled with `allow_private: true`; custom downloaders now need to accept the `:allow_private` keyword argument (@janko)
 
+* `remote_url` – Allow passing `:net_http`, `:http` or `:httpx` as `:downloader` to use the corresponding Down backend, defaulting to `:net_http`, which means `Down.backend` is no longer used (@janko)
+
 * Require Down 6.1.2+ (@janko)
 
 ## 3.11.1 (2026-11-22)

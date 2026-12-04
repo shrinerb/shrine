@@ -69,6 +69,10 @@ direct uploads for fully asynchronous user experience.
 
   # for instrumentation plugin
   gem.add_development_dependency "dry-monitor"
+
+  # for remote_url plugin
+  gem.add_development_dependency "http"
+  gem.add_development_dependency "httpx"
   gem.add_development_dependency "activesupport", RUBY_ENGINE == "jruby" ? "~> 8.0.0" : "~> 8.1"
 
   # for ORM plugins

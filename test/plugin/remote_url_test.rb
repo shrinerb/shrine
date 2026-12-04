@@ -7,8 +7,8 @@ describe Shrine::Plugins::RemoteUrl do
     @attacher = attacher { plugin :remote_url, max_size: nil }
     @shrine   = @attacher.shrine_class
 
-    Down.stubs(:download).with(good_url, max_size: nil, allow_private: false).returns(StringIO.new("remote file"))
-    Down.stubs(:download).with(bad_url, max_size: nil, allow_private: false).raises(Down::NotFound.new("file not found"))
+    Down::NetHttp.stubs(:download).with(good_url, max_size: nil, allow_private: false).returns(StringIO.new("remote file"))
+    Down::NetHttp.stubs(:download).with(bad_url, max_size: nil, allow_private: false).raises(Down::NotFound.new("file not found"))
   end
 
   describe "Attachment" do
@@ -66,7 +66,7 @@ describe Shrine::Plugins::RemoteUrl do
 
       it "passes :max_size" do
         @shrine.plugin :remote_url, max_size: 1
-        Down.expects(:download).with(good_url, max_size: 1, allow_private: false).returns(StringIO.new("remote file"))
+        Down::NetHttp.expects(:download).with(good_url, max_size: 1, allow_private: false).returns(StringIO.new("remote file"))
 
         file = @shrine.remote_url(good_url)
 
@@ -74,7 +74,7 @@ describe Shrine::Plugins::RemoteUrl do
       end
 
       it "refuses private addresses by default" do
-        Down.expects(:download).with(good_url, max_size: nil, allow_private: false).raises(Down::ForbiddenAddress)
+        Down::NetHttp.expects(:download).with(good_url, max_size: nil, allow_private: false).raises(Down::ForbiddenAddress)
 
         error = assert_raises Shrine::Plugins::RemoteUrl::DownloadError do
           @shrine.remote_url(good_url)
@@ -85,7 +85,7 @@ describe Shrine::Plugins::RemoteUrl do
 
       it "accepts :allow_private" do
         @shrine.plugin :remote_url, allow_private: true
-        Down.expects(:download).with(good_url, max_size: nil, allow_private: true).returns(StringIO.new("remote file"))
+        Down::NetHttp.expects(:download).with(good_url, max_size: nil, allow_private: true).returns(StringIO.new("remote file"))
 
         file = @shrine.remote_url(good_url)
 
@@ -93,7 +93,7 @@ describe Shrine::Plugins::RemoteUrl do
       end
 
       it "allows overriding :allow_private per download" do
-        Down.expects(:download).with(good_url, max_size: nil, allow_private: true).returns(StringIO.new("remote file"))
+        Down::NetHttp.expects(:download).with(good_url, max_size: nil, allow_private: true).returns(StringIO.new("remote file"))
 
         file = @shrine.remote_url(good_url, allow_private: true)
 
@@ -106,6 +106,49 @@ describe Shrine::Plugins::RemoteUrl do
         file = @shrine.remote_url("foo")
 
         assert_equal({ max_size: nil, allow_private: false }.inspect, file.read)
+      end
+
+      it "uses Down::NetHttp by default" do
+        Down::NetHttp.expects(:download).with(good_url, max_size: nil, allow_private: false).returns(StringIO.new("remote file"))
+
+        file = @shrine.remote_url(good_url)
+
+        assert_equal "remote file", file.read
+      end
+
+      it "accepts :http downloader" do
+        @shrine.plugin :remote_url, downloader: :http
+        Down::Http.expects(:download).with(good_url, max_size: nil, allow_private: false).returns(StringIO.new("remote file"))
+
+        file = @shrine.remote_url(good_url)
+
+        assert_equal "remote file", file.read
+      end
+
+      it "accepts :httpx downloader" do
+        @shrine.plugin :remote_url, downloader: :httpx
+        Down::Httpx.expects(:download).with(good_url, max_size: nil, allow_private: false).returns(StringIO.new("remote file"))
+
+        file = @shrine.remote_url(good_url)
+
+        assert_equal "remote file", file.read
+      end
+
+      it "accepts :net_http downloader" do
+        @shrine.plugin :remote_url, downloader: -> (url, **) { fakeio(url) }
+        @shrine.plugin :remote_url, downloader: :net_http
+
+        file = @shrine.remote_url(good_url)
+
+        assert_equal "remote file", file.read
+      end
+
+      it "raises on unknown downloader symbol" do
+        error = assert_raises Shrine::Error do
+          @shrine.plugin :remote_url, downloader: :foo
+        end
+
+        assert_equal "unknown :downloader :foo for remote_url plugin, supported values are: :net_http, :http, :httpx", error.message
       end
 
       it "uses :downloader" do
@@ -226,7 +269,7 @@ describe Shrine::Plugins::RemoteUrl do
       end
 
       it "accepts downloader options" do
-        Down.expects(:download).with(good_url, max_size: nil, allow_private: false, foo: "bar").returns(StringIO.new("remote file"))
+        Down::NetHttp.expects(:download).with(good_url, max_size: nil, allow_private: false, foo: "bar").returns(StringIO.new("remote file"))
 
         @attacher.assign_remote_url(good_url, downloader: { foo: "bar" })
 
@@ -253,7 +296,7 @@ describe Shrine::Plugins::RemoteUrl do
           @attacher.assign_remote_url(bad_url)
           assert_equal ["download failed: remote file not found"], @attacher.errors
 
-          Down.stubs(:download).with(bad_url, max_size: nil, allow_private: false).raises(Down::TooLarge.new("file is too large"))
+          Down::NetHttp.stubs(:download).with(bad_url, max_size: nil, allow_private: false).raises(Down::TooLarge.new("file is too large"))
           @attacher.assign_remote_url(bad_url)
           assert_equal ["download failed: remote file too large"], @attacher.errors
         end

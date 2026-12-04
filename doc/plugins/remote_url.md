@@ -33,11 +33,21 @@ attacher.file.original_filename #=> "cool-image.png"
 
 ## Downloader
 
-By default, the file will be downloaded using `Down.download` from the [Down]
-gem. This will use the [Down::NetHttp] backend by default, which is a wrapper
-around [net/http].
+By default, the file will be downloaded using the [Down::NetHttp] backend from
+the [Down] gem, which is a wrapper around [Net::HTTP]. You can switch to the
+[Down::Http] or [Down::Httpx] backend instead:
 
-You can pass options to the downloader via the `:downloader` option:
+```rb
+# Gemfile
+gem "http" # for :http
+gem "httpx" # for :httpx
+```
+```rb
+plugin :remote_url, max_size: 20*1024*1024, downloader: :http  # uses Down::Http
+plugin :remote_url, max_size: 20*1024*1024, downloader: :httpx # uses Down::Httpx
+```
+
+You can pass options to the downloader when assigning:
 
 ```rb
 attacher.assign_remote_url url, downloader: {
@@ -48,7 +58,7 @@ attacher.assign_remote_url url, downloader: {
 }
 ```
 
-You can also change the downloader:
+You can also use a custom downloader:
 
 ```rb
 # Gemfile
@@ -224,6 +234,8 @@ plugin :remote_url, log_subscriber: nil
 [remote_url]: https://github.com/shrinerb/shrine/blob/master/lib/shrine/plugins/remote_url.rb
 [Down]: https://github.com/janko/down
 [Down::NetHttp]: https://github.com/janko/down#downnethttp
+[Down::Http]: https://github.com/janko/down#downhttp
+[Down::Httpx]: https://github.com/janko/down#downhttpx
 [net/http]: https://docs.ruby-lang.org/en/master/Net/HTTP.html
 [Private addresses]: #private-addresses
 [SSRF]: https://owasp.org/www-community/attacks/Server_Side_Request_Forgery
