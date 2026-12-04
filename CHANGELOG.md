@@ -1,4 +1,4 @@
-## HEAD
+## 3.12.0 (2026-12-04)
 
 * `download_endpoint` – Require the `:secret_key` option and always sign download URLs, so that attackers cannot build URLs for arbitrary files in any registered storage or choose the response `Content-Type` and filename through metadata ([GHSA-w8v6-8q68-85pf](https://github.com/shrinerb/shrine/security/advisories/GHSA-w8v6-8q68-85pf)) (@janko)
 
