@@ -13,7 +13,7 @@ describe Shrine::Plugins::DownloadEndpoint do
   end
 
   before do
-    @uploader = uploader { plugin :download_endpoint }
+    @uploader = uploader { plugin :download_endpoint, secret_key: "secret" }
     @shrine = @uploader.class
     @uploaded_file = @uploader.upload(fakeio)
   end
@@ -29,12 +29,79 @@ describe Shrine::Plugins::DownloadEndpoint do
     assert_equal ContentDisposition.inline(@uploaded_file.original_filename), response.headers["Content-Disposition"]
   end
 
-  it "raise error if using expires_in without any secret_key" do
-    io = fakeio("a" * 16*1024 + "b" * 16*1024 + "c" * 4*1024, content_type: "text/plain", filename: "content.txt")
-    @uploaded_file = @uploader.upload(io)
-    assert_raises Shrine::Error, "secret_key is required for expiring URLs" do
-      @uploaded_file.download_url(expires_in: 1000)
-    end
+  it "requires :secret_key for generating URLs" do
+    @uploader = uploader { plugin :download_endpoint }
+    @uploaded_file = @uploader.upload(fakeio)
+    error = assert_raises(Shrine::Error) { @uploaded_file.download_url }
+    assert_equal "download_endpoint plugin requires :secret_key option", error.message
+  end
+
+  it "requires :secret_key for creating the endpoint" do
+    @shrine = uploader { plugin :download_endpoint }.class
+    error = assert_raises(Shrine::Error) { @shrine.download_endpoint }
+    assert_equal "download_endpoint plugin requires :secret_key option", error.message
+  end
+
+  it "accepts :secret_key as ad-hoc option for the endpoint" do
+    @shrine = uploader { plugin :download_endpoint }.class
+    @shrine.download_endpoint(secret_key: "secret")
+  end
+
+  it "returns 403 on missing signature" do
+    uri = URI(@uploaded_file.download_url)
+    response = app.get(uri.path)
+    assert_equal 403,                        response.status
+    assert_equal "Signature does not match", response.body
+  end
+
+  it "returns 403 on invalid signature" do
+    uri = URI(@uploaded_file.download_url)
+    response = app.get("#{uri.path}?signature=foo")
+    assert_equal 403, response.status
+
+    response = app.get("#{uri.path}?signature[]=foo")
+    assert_equal 403, response.status
+  end
+
+  it "returns 403 on forged serialized file" do
+    @shrine.storages[:other_store] = Shrine::Storage::Memory.new
+    @shrine.storages[:other_store].upload(fakeio("private"), "private.txt")
+
+    query = URI(@uploaded_file.download_url).query
+    serialized = Base64.urlsafe_encode64(JSON.generate("id" => "private.txt", "storage" => "other_store", "metadata" => { "mime_type" => "text/html" }))
+
+    response = app.get("/#{serialized}?#{query}")
+    assert_equal 403, response.status
+  end
+
+  it "returns 403 on tampered expiration" do
+    uri = URI(@uploaded_file.download_url(expires_in: 1000))
+    query = URI.decode_www_form(uri.query).to_h
+    query["expires_at"] = (query["expires_at"].to_i + 1000).to_s
+
+    response = app.get("#{uri.path}?#{URI.encode_www_form(query)}")
+    assert_equal 403, response.status
+  end
+
+  it "signs URLs without expiration" do
+    uri = URI(@uploaded_file.download_url)
+    query = URI.decode_www_form(uri.query).to_h
+    assert_equal ["signature"], query.keys
+
+    response = app.get(@uploaded_file.download_url)
+    assert_equal 200, response.status
+  end
+
+  it "uses :expires_in plugin option as default" do
+    @shrine.plugin :download_endpoint, expires_in: 1000
+    uri = URI(@uploaded_file.download_url)
+    query = URI.decode_www_form(uri.query).to_h
+    assert_in_delta Time.now.to_i + 1000, query["expires_at"].to_i, 5
+  end
+
+  it "returns X-Content-Type-Options header" do
+    response = app.get(@uploaded_file.download_url)
+    assert_equal "nosniff", response.headers["X-Content-Type-Options"]
   end
 
   it "returns a file response with expiring url" do
@@ -199,14 +266,14 @@ describe Shrine::Plugins::DownloadEndpoint do
     assert_equal Base64.urlsafe_decode64(signature), calculated_signature
   end
 
-  it "returns 400 on invalid serialized file" do
+  it "returns 403 on invalid serialized file" do
     response = app.get("/dontwork")
-    assert_equal 400, response.status
-    assert_equal "Invalid serialized file", response.body
+    assert_equal 403, response.status
+    assert_equal "Signature does not match", response.body
 
     response = app.get("/dont%20work")
-    assert_equal 400, response.status
-    assert_equal "Invalid serialized file", response.body
+    assert_equal 403, response.status
+    assert_equal "Signature does not match", response.body
   end
 
   describe "Shrine.download_response" do

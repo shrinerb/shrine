@@ -3,18 +3,27 @@ title: Download Endpoint
 ---
 
 The [`download_endpoint`][download_endpoint] plugin provides a Rack app for
-downloading uploaded files from specified storages. This can be useful when
+downloading uploaded files through your app. This can be useful when
 files from your storage isn't accessible over URL (e.g. database storages) or
 if you want to authenticate your downloads.
 
 ## Global Endpoint
 
 You can configure the plugin with the path prefix which the endpoint will be
-mounted on.
+mounted on, and a secret key used for signing download URLs.
 
 ```rb
-Shrine.plugin :download_endpoint, prefix: "attachments"
+Shrine.plugin :download_endpoint,
+  prefix: "attachments",
+  secret_key: "<YOUR SECRET KEY>"
 ```
+
+Download URLs contain the serialized uploaded file data (id, storage and
+metadata), so the `:secret_key` option is required to sign them. The endpoint
+returns a `403 Forbidden` response for URLs whose signature doesn't match, which
+prevents anyone from building URLs for arbitrary files or changing the metadata
+that determines the response `Content-Type` and filename. Make sure to keep the
+secret key private.
 
 The plugin adds a `Shrine.download_endpoint` method which returns a Rack
 application that handles downloads using the `rack_response` plugin. You can
@@ -135,13 +144,19 @@ plugin :download_endpoint, download_options: -> (uploaded_file, request) {
 
 ## Expiring download urls
 
-If you want to have URLs that expire after a certain time, you can use the `:expires_in` and `secret_key` options:
+If you want to have URLs that expire after a certain time, you can use the
+`:expires_in` option:
 
 ```rb
-plugin :download_endpoint, expires_in: 5 * 60, secret_key: "secret"
+plugin :download_endpoint, expires_in: 5 * 60
 ```
 
 this will generate URLs that are signed with a signature valid for 5 minutes.
+You can also pass `:expires_in` to `UploadedFile#download_url`:
+
+```rb
+uploaded_file.download_url(expires_in: 5 * 60)
+```
 
 ## Performance considerations
 
@@ -175,8 +190,10 @@ Shrine.download_endpoint(disposition: "attachment")
 
 | Name                | Description                                                                       | Default  |
 | :------------------ | :-------------------------------------------------------------------------------- | :------- |
+| `:secret_key`       | Key used to sign download URLs (required)                                         | `nil`    |
 | `:disposition`      | Whether browser should render the file `inline` or download it as an `attachment` | `inline` |
 | `:download_options` | Hash of storage-specific options passed to `Storage#open`                         | `{}`     |
+| `:expires_in`       | Number of seconds after which download URLs expire                                | `nil`    |
 | `:host`             | URL host that will be added to download URLs                                      | `nil`    |
 | `:prefix`           | Path prefix prepended to download URLs                                            | `nil`    |
 | `:redirect`         | Whether to redirect to uploaded files on the storage                              | `false`  |

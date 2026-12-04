@@ -386,8 +386,8 @@ These can be configured on individual `*_endpoint` plugins.
 #### `.secret_key`, `.token`, `.valid_token?`
 
 The secret key is required for the
-[`derivation_endpoint`][derivation_endpoint], but these methods are not
-exposed.
+[`derivation_endpoint`][derivation_endpoint] and
+[`download_endpoint`][download_endpoint], but these methods are not exposed.
 
 ### `Attachment`
 

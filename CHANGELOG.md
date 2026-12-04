@@ -1,5 +1,13 @@
 ## HEAD
 
+* `download_endpoint` – Require the `:secret_key` option and always sign download URLs, so that attackers cannot build URLs for arbitrary files in any registered storage or choose the response `Content-Type` and filename through metadata ([GHSA-w8v6-8q68-85pf](https://github.com/shrinerb/shrine/security/advisories/GHSA-w8v6-8q68-85pf)) (@janko)
+
+* `download_endpoint` – Allow `:secret_key` without `:expires_in` for non-expiring signed URLs (@janko)
+
+* `download_endpoint` – Add `X-Content-Type-Options: nosniff` header to file responses (@janko)
+
+* `download_endpoint` – Return `403 Forbidden` instead of raising `NoMethodError` when the signature query parameter is missing (@janko)
+
 * `remote_url` – Refuse URLs and redirects resolving to private IP addresses by passing `allow_private: false` to the downloader, which can be disabled with `allow_private: true`; custom downloaders now need to accept the `:allow_private` keyword argument (@janko)
 
 * `remote_url` – Allow passing `:net_http`, `:http` or `:httpx` as `:downloader` to use the corresponding Down backend, defaulting to `:net_http`, which means `Down.backend` is no longer used (@janko)
