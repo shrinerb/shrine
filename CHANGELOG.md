@@ -1,3 +1,9 @@
+## HEAD
+
+* `remote_url` – Refuse URLs and redirects resolving to private IP addresses by passing `allow_private: false` to the downloader, which can be disabled with `allow_private: true`; custom downloaders now need to accept the `:allow_private` keyword argument (@janko)
+
+* Require Down 6.1.2+ (@janko)
+
 ## 3.11.1 (2026-11-22)
 
 * Allow Down 6.x (@janko)

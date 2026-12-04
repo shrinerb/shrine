@@ -23,7 +23,7 @@ class Shrine
       end
 
       def self.configure(uploader, log_subscriber: LOG_SUBSCRIBER, **opts)
-        uploader.opts[:remote_url] ||= { downloader: DOWNLOADER }
+        uploader.opts[:remote_url] ||= { downloader: DOWNLOADER, allow_private: false }
         uploader.opts[:remote_url].merge!(opts)
 
         unless uploader.opts[:remote_url].key?(:max_size)
@@ -53,7 +53,7 @@ class Shrine
         # Checks the file size and terminates the download early if the file
         # is too big.
         def remote_url(url, **options)
-          options = { max_size: opts[:remote_url][:max_size] }.merge(options)
+          options = opts[:remote_url].slice(:max_size, :allow_private).merge(options)
 
           instrument_remote_url(url, options) do
             download_remote_url(url, options)

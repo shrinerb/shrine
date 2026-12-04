@@ -35,7 +35,7 @@ attacher.file.original_filename #=> "cool-image.png"
 
 By default, the file will be downloaded using `Down.download` from the [Down]
 gem. This will use the [Down::NetHttp] backend by default, which is a wrapper
-around [open-uri].
+around [net/http].
 
 You can pass options to the downloader via the `:downloader` option:
 
@@ -63,6 +63,10 @@ plugin :remote_url, downloader: -> (url, **options) {
   end
 }
 ```
+
+The downloader receives the `:allow_private` option as well (see
+[Private addresses]), so make sure to forward it to Down, or otherwise refuse
+URLs resolving to private IP addresses.
 
 Any `Down::NotFound` and `Down::TooLarge` exceptions will be rescued and
 converted into validation errors. If you want to convert any other exceptions
@@ -121,6 +125,31 @@ you don't want to limit the maximum file size, you can set `:max_size` to nil:
 ```rb
 plugin :remote_url, max_size: nil
 ```
+
+## Private addresses
+
+Because remote URLs usually come from users, the plugin passes
+`allow_private: false` to the downloader, which makes Down refuse URLs and
+redirects that resolve to non-public IP addresses (localhost, private networks,
+link-local addresses such as cloud metadata endpoints etc). This prevents
+[server-side request forgery][SSRF], where a user could make your server fetch
+an internal resource and read the response through the attached file.
+
+If you need to download from internal addresses, and the URLs don't come from
+untrusted sources, you can allow private addresses:
+
+```rb
+plugin :remote_url, max_size: 20*1024*1024, allow_private: true
+```
+
+You can also allow them only for a particular download:
+
+```rb
+attacher.assign_remote_url(url, downloader: { allow_private: true })
+```
+
+Note that Down doesn't support disabling `:allow_private` together with a
+proxy, because the proxy resolves the host itself.
 
 ## Errors
 
@@ -195,6 +224,8 @@ plugin :remote_url, log_subscriber: nil
 [remote_url]: https://github.com/shrinerb/shrine/blob/master/lib/shrine/plugins/remote_url.rb
 [Down]: https://github.com/janko/down
 [Down::NetHttp]: https://github.com/janko/down#downnethttp
-[open-uri]: https://docs.ruby-lang.org/en/master/OpenURI.html
+[net/http]: https://docs.ruby-lang.org/en/master/Net/HTTP.html
+[Private addresses]: #private-addresses
+[SSRF]: https://owasp.org/www-community/attacks/Server_Side_Request_Forgery
 [http.rb]: https://github.com/httprb/http
 [shrine-url]: https://github.com/shrinerb/shrine-url
