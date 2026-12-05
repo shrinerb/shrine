@@ -103,6 +103,8 @@ class Shrine
 
         # Retrieves a range value parsed from HTTP "Range" header.
         def parse_content_range(range_header)
+          return unless file.size
+
           ranges = get_byte_ranges(range_header)
           ranges.first if ranges && ranges.one?
         end
@@ -131,6 +133,8 @@ class Shrine
 
         # Streams the uploaded file directly from the storage.
         def each(&block)
+          return enum_for(__method__) unless block_given?
+
           if range
             read_partial_chunks(&block)
           else
@@ -144,7 +148,14 @@ class Shrine
         end
 
         def bytesize
-          each.inject(0) { |sum, chunk| sum += chunk.length }
+          return range.size if range
+          return file.size if file.size
+
+          begin
+            each.inject(0) { |sum, chunk| sum + chunk.bytesize }
+          ensure
+            file.rewind
+          end
         end
 
         # Rack::Sendfile is activated when response body responds to #to_path.
