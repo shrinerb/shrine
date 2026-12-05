@@ -252,4 +252,52 @@ describe Shrine::Plugins::RackResponse do
     assert_respond_to response[2], :to_path
     assert_equal @uploader.storage.path(uploaded_file.id), response[2].to_path
   end
+
+  it "returns an Enumerator from #each when called without a block" do
+    uploaded_file = @uploader.upload(fakeio("content"))
+    response = uploaded_file.to_rack_response
+    assert_instance_of Enumerator, response[2].each
+    assert_equal ["content"], response[2].each.to_a
+  end
+
+  it "calculates #bytesize accurately for full, ranged, and unsized bodies" do
+    uploaded_file = @uploader.upload(fakeio("héllo"))
+    response = uploaded_file.to_rack_response
+    assert_equal 6, response[2].bytesize
+    assert_equal ["héllo".b], response[2].each.to_a
+
+    uploaded_file = @uploader.upload(fakeio("content"))
+    response = uploaded_file.to_rack_response(range: "bytes=2-4")
+    assert_equal 3, response[2].bytesize
+    assert_equal ["nte"], response[2].each.to_a
+
+    uploaded_file = @uploader.upload(fakeio("héllo"))
+    uploaded_file.metadata.delete("size")
+    io = uploaded_file.open
+    io.define_singleton_method(:size) { nil }
+    response = uploaded_file.to_rack_response
+    assert_equal 6, response[2].bytesize
+    assert_equal ["héllo".b], response[2].each.to_a
+
+    uploaded_file = @uploader.upload(fakeio("héllo"))
+    uploaded_file.metadata.delete("size")
+    io = uploaded_file.open
+    io.define_singleton_method(:size) { nil }
+    io.define_singleton_method(:each_chunk) { |&blk| blk.call("héllo") }
+    response = uploaded_file.to_rack_response
+    assert_equal 6, response[2].bytesize
+    assert_equal ["héllo"], response[2].each.to_a
+  end
+
+  it "ignores :range header when file size is unknown" do
+    uploaded_file = @uploader.upload(fakeio("content"))
+    uploaded_file.metadata.delete("size")
+    io = uploaded_file.open
+    io.define_singleton_method(:size) { nil }
+
+    response = uploaded_file.to_rack_response(range: "bytes=0-2")
+    assert_equal 200, response[0]
+    refute response[1].key?("Content-Range")
+    assert_equal ["content"], response[2].each.to_a
+  end
 end
