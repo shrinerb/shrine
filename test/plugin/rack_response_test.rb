@@ -1,6 +1,7 @@
 require "test_helper"
 require "shrine/plugins/rack_response"
 require "shrine/storage/file_system"
+require "down/chunked_io"
 
 describe Shrine::Plugins::RackResponse do
   before do
@@ -260,7 +261,7 @@ describe Shrine::Plugins::RackResponse do
     assert_equal ["content"], response[2].each.to_a
   end
 
-  it "calculates #bytesize accurately for full, ranged, and unsized bodies" do
+  it "returns #bytesize without reading the content" do
     uploaded_file = @uploader.upload(fakeio("héllo"))
     response = uploaded_file.to_rack_response
     assert_equal 6, response[2].bytesize
@@ -271,22 +272,12 @@ describe Shrine::Plugins::RackResponse do
     assert_equal 3, response[2].bytesize
     assert_equal ["nte"], response[2].each.to_a
 
-    uploaded_file = @uploader.upload(fakeio("héllo"))
+    uploaded_file = @uploader.upload(fakeio("content"))
     uploaded_file.metadata.delete("size")
-    io = uploaded_file.open
-    io.define_singleton_method(:size) { nil }
+    uploaded_file.storage.stubs(:open).returns(Down::ChunkedIO.new(chunks: ["con", "tent"].each, rewindable: false))
     response = uploaded_file.to_rack_response
-    assert_equal 6, response[2].bytesize
-    assert_equal ["héllo".b], response[2].each.to_a
-
-    uploaded_file = @uploader.upload(fakeio("héllo"))
-    uploaded_file.metadata.delete("size")
-    io = uploaded_file.open
-    io.define_singleton_method(:size) { nil }
-    io.define_singleton_method(:each_chunk) { |&blk| blk.call("héllo") }
-    response = uploaded_file.to_rack_response
-    assert_equal 6, response[2].bytesize
-    assert_equal ["héllo"], response[2].each.to_a
+    assert_nil response[2].bytesize
+    assert_equal ["con", "tent"], response[2].each.to_a
   end
 
   it "ignores :range header when file size is unknown" do

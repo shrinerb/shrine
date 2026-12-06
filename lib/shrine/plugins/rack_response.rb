@@ -147,15 +147,11 @@ class Shrine
           file.close
         end
 
+        # Returns the number of bytes the body will yield, or nil when the
+        # file size is unknown. The content isn't read to calculate the size,
+        # because the body couldn't be streamed afterwards.
         def bytesize
-          return range.size if range
-          return file.size if file.size
-
-          begin
-            each.inject(0) { |sum, chunk| sum + chunk.bytesize }
-          ensure
-            file.rewind
-          end
+          range ? range.size : file.size
         end
 
         # Rack::Sendfile is activated when response body responds to #to_path.

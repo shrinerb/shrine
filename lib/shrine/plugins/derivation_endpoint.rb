@@ -367,8 +367,8 @@ class Shrine
       end
 
       headers = Rack::Headers[headers] if Rack.release >= "3"
-      headers["Content-Length"] ||= body.respond_to?(:bytesize) ? body.bytesize.to_s :
-                                                                  body.map(&:bytesize).inject(0, :+).to_s
+      length = body.respond_to?(:bytesize) ? body.bytesize : body.map(&:bytesize).inject(0, :+)
+      headers["Content-Length"] ||= length.to_s if length
 
       [status, headers, body]
     end

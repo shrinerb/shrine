@@ -2,6 +2,7 @@ require "test_helper"
 require "shrine/plugins/download_endpoint"
 require "rack/test"
 require "uri"
+require "down/chunked_io"
 
 describe Shrine::Plugins::DownloadEndpoint do
   def app
@@ -140,6 +141,16 @@ describe Shrine::Plugins::DownloadEndpoint do
     @uploaded_file.storage.expects(:open).with(@uploaded_file.id, foo: "bar").returns(StringIO.new("options"))
     response = app.get(@uploaded_file.download_url)
     assert_equal "options", response.body
+  end
+
+  it "omits Content-Length when file size is unknown" do
+    @uploaded_file = @shrine.uploaded_file(id: @uploaded_file.id, storage: @uploaded_file.storage_key, metadata: {})
+    io = Down::ChunkedIO.new(chunks: ["con", "tent"].each, rewindable: false)
+    @uploaded_file.storage.expects(:open).returns(io)
+    status, headers, body = endpoint.call(Rack::MockRequest.env_for(@uploaded_file.download_url))
+    assert_equal 200, status
+    refute headers.key?("Content-Length")
+    assert_equal ["con", "tent"], body.each.to_a
   end
 
   it "applies :disposition to response" do
