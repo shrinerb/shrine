@@ -1,4 +1,4 @@
-## HEAD
+## 3.12.1 (2026-12-06)
 
 * `derivation_endpoint` – Read URL options only from the signed query string, so that options in a form-encoded GET request body cannot bypass URL expiration or (with `upload: true` and FileSystem storage) overwrite or read other stored files through `version` ([GHSA-fwrf-4qxv-qph3](https://github.com/shrinerb/shrine/security/advisories/GHSA-fwrf-4qxv-qph3)) (@janko)
 
