@@ -4,6 +4,8 @@
 
 * `derivation_endpoint` – Return `400 Bad Request` when the `version` URL param contains a path separator (@janko)
 
+* `rack_response` – Make `FileBody#to_path` return a `String` instead of a `Pathname`, and don't define it for range responses, where the file has more content than the body yields (@janko)
+
 * `rack_response` – Fix `FileBody#each` raising `LocalJumpError` when called without a block (@Asimmirzac)
 
 * `rack_response` – Make `FileBody#bytesize` return the known file or range size without reading the content, and `nil` when the size is unknown (@Asimmirzac, @janko)

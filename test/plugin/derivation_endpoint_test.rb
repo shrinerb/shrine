@@ -394,9 +394,8 @@ describe Shrine::Plugins::DerivationEndpoint do
         }
 
         # first request would write the derivative, second would read the file
-        session = Rack::Test::Session.new(endpoint)
         2.times do
-          response = session.request(derivation_url, env)
+          response = app.request(derivation_url, env)
           assert_equal 200,            response.status
           assert_equal "gray content", response.body
         end

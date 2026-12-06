@@ -201,10 +201,12 @@ class Shrine
           end
         end
 
-        # Returns actual path on disk when FileSystem storage is used.
+        # Returns actual path on disk when FileSystem storage is used. Returns
+        # nil for range requests, because the file at the path has more
+        # content than the body yields.
         def path
-          if defined?(Storage::FileSystem) && file.storage.is_a?(Storage::FileSystem)
-            file.storage.path(file.id)
+          if defined?(Storage::FileSystem) && file.storage.is_a?(Storage::FileSystem) && !range
+            file.storage.path(file.id).to_s
           end
         end
       end

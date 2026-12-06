@@ -251,7 +251,11 @@ describe Shrine::Plugins::RackResponse do
     uploaded_file = @uploader.upload(fakeio)
     response = uploaded_file.to_rack_response
     assert_respond_to response[2], :to_path
-    assert_equal @uploader.storage.path(uploaded_file.id), response[2].to_path
+    assert_equal @uploader.storage.path(uploaded_file.id).to_s, response[2].to_path
+    assert_instance_of String, response[2].to_path
+
+    response = uploaded_file.to_rack_response(range: "bytes=0-1")
+    refute_respond_to response[2], :to_path
   end
 
   it "returns an Enumerator from #each when called without a block" do
