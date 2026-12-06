@@ -1,3 +1,13 @@
+## HEAD
+
+* `rack_response` – Fix `FileBody#each` raising `LocalJumpError` when called without a block (@Asimmirzac)
+
+* `rack_response` – Make `FileBody#bytesize` return the known file or range size without reading the content, and `nil` when the size is unknown (@Asimmirzac, @janko)
+
+* `rack_response` – Return a full `200 OK` response instead of raising `NoMethodError` when `:range` is given and the file size is unknown (@Asimmirzac)
+
+* `download_endpoint`, `derivation_endpoint` – Omit the `Content-Length` header when the file size is unknown, instead of raising `LocalJumpError` (@janko)
+
 ## 3.12.0 (2026-12-04)
 
 * `download_endpoint` – Require the `:secret_key` option and always sign download URLs, so that attackers cannot build URLs for arbitrary files in any registered storage or choose the response `Content-Type` and filename through metadata ([GHSA-w8v6-8q68-85pf](https://github.com/shrinerb/shrine/security/advisories/GHSA-w8v6-8q68-85pf)) (@janko)
