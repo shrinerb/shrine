@@ -5,6 +5,8 @@ require "rack/test"
 require "tempfile"
 require "stringio"
 require "pathname"
+require "tmpdir"
+require "shrine/storage/file_system"
 require "uri"
 
 describe Shrine::Plugins::DerivationEndpoint do
@@ -356,6 +358,64 @@ describe Shrine::Plugins::DerivationEndpoint do
       assert_match "Request has expired",     response.body
       assert_equal response.body.length.to_s, response.headers["Content-Length"]
       refute response.headers.key?("Cache-Control")
+    end
+
+    it "ignores params in GET request body" do
+      @shrine.plugin :derivation_endpoint, filename: -> { "#{options[:version]}" }
+      derivation_url = @uploaded_file.derivation_url(:gray, expires_in: -1)
+      body = "expires_at=9999999999&type=text/html&disposition=attachment&filename=evil&version=1"
+      env  = { method: "GET", input: body, "CONTENT_TYPE" => "application/x-www-form-urlencoded" }
+
+      response = app.request(derivation_url, env)
+      assert_equal 403,                   response.status
+      assert_match "Request has expired", response.body
+
+      derivation_url = @uploaded_file.derivation_url(:gray)
+      response = app.request(derivation_url, env)
+      assert_equal 200,          response.status
+      assert_nil                 response.headers["Content-Type"]
+      assert_match "inline",     response.headers["Content-Disposition"]
+      assert_match "filename=\"\"", response.headers["Content-Disposition"]
+    end
+
+    it "doesn't allow GET request body to change the upload location" do
+      Dir.mktmpdir do |directory|
+        @shrine.storages[:store] = Shrine::Storage::FileSystem.new(directory)
+        @shrine.plugin :derivation_endpoint, upload: true
+
+        uploaded_file = @shrine.upload(fakeio("source", filename: "source.txt"), :store)
+        other_file    = @shrine.upload(fakeio("other content", filename: "other.txt"), :store)
+
+        derivation_url = uploaded_file.derivation_url(:gray)
+        env = {
+          method: "GET",
+          input: "version=k/../../#{other_file.id}",
+          "CONTENT_TYPE" => "application/x-www-form-urlencoded",
+        }
+
+        # first request would write the derivative, second would read the file
+        session = Rack::Test::Session.new(endpoint)
+        2.times do
+          response = session.request(derivation_url, env)
+          assert_equal 200,            response.status
+          assert_equal "gray content", response.body
+        end
+
+        assert_equal "other content", other_file.read
+        refute File.exist?(File.join(directory, File.basename(uploaded_file.id, ".*"), "gray-k"))
+      end
+    end
+
+    it "returns 400 when signed version contains a path separator" do
+      @shrine.plugin :derivation_endpoint, upload: true
+      @shrine.derivation(:gray) { fail "this should not be called" }
+
+      ["k/../../foo", "k\\..\\..\\foo"].each do |version|
+        derivation_url = @uploaded_file.derivation_url(:gray, version: version)
+        response = app.request(derivation_url)
+        assert_equal 400,               response.status
+        assert_match "Invalid version", response.body
+      end
     end
 
     it "returns 403 on invalid signature" do

@@ -392,13 +392,22 @@ class Shrine
       name          = name.to_sym
       uploaded_file = shrine_class::UploadedFile.urlsafe_load(serialized_file)
 
-      # request params override statically configured options
+      # Query params override statically configured options. We read only
+      # query params, because those are covered by the URL signature, unlike
+      # request body params (which Rack parses even for GET requests).
+      params  = request.GET
       options = self.options.dup
-      options[:type]        = request.params["type"]        if request.params["type"]
-      options[:disposition] = request.params["disposition"] if request.params["disposition"]
-      options[:filename]    = request.params["filename"]    if request.params["filename"]
-      options[:version]     = request.params["version"]     if request.params["version"]
-      options[:expires_in]  = expires_in(request)           if request.params["expires_at"]
+      options[:type]        = params["type"]        if params["type"]
+      options[:disposition] = params["disposition"] if params["disposition"]
+      options[:filename]    = params["filename"]    if params["filename"]
+      options[:version]     = params["version"]     if params["version"]
+      options[:expires_in]  = expires_in(request)   if params["expires_at"]
+
+      # the version is appended to the upload location, so it mustn't be able
+      # to change the directory
+      if params["version"]&.match?(%r{[/\\]})
+        error!(400, "Invalid version")
+      end
 
       derivation = uploaded_file.derivation(name, *args, **options)
 
@@ -435,13 +444,13 @@ class Shrine
 
     # Return an error response if URL has expired.
     def check_expiry!(request)
-      if request.params["expires_at"]
+      if request.GET["expires_at"]
         error!(403, "Request has expired") if expires_in(request) <= 0
       end
     end
 
     def expires_in(request)
-      expires_at = Integer(request.params["expires_at"])
+      expires_at = Integer(request.GET["expires_at"])
 
       (Time.at(expires_at) - Time.now).to_i
     end

@@ -1,5 +1,9 @@
 ## HEAD
 
+* `derivation_endpoint` – Read URL options only from the signed query string, so that options in a form-encoded GET request body cannot bypass URL expiration or (with `upload: true` and FileSystem storage) overwrite or read other stored files through `version` ([GHSA-fwrf-4qxv-qph3](https://github.com/shrinerb/shrine/security/advisories/GHSA-fwrf-4qxv-qph3)) (@janko)
+
+* `derivation_endpoint` – Return `400 Bad Request` when the `version` URL param contains a path separator (@janko)
+
 * `rack_response` – Fix `FileBody#each` raising `LocalJumpError` when called without a block (@Asimmirzac)
 
 * `rack_response` – Make `FileBody#bytesize` return the known file or range size without reading the content, and `nil` when the size is unknown (@Asimmirzac, @janko)
