@@ -766,6 +766,12 @@
                   </li>
 
                   <li>
+                    <a href="../doc/release_notes/3_12_1_md.html">
+                      3.12.1
+                    </a>
+                  </li>
+
+                  <li>
                     <a href="../doc/release_notes/3_2_0_md.html">
                       3.2.0
                     </a>
@@ -1062,9 +1068,9 @@
 
           <div class="method-source-code" id="new-source">
             <pre class="ruby"><span class="ruby-comment"># File lib/shrine/plugins/derivation_endpoint.rb</span>
-<span class="line-num">714</span> <span class="ruby-keyword">def</span> <span class="ruby-identifier">initialize</span>(<span class="ruby-identifier">secret_key</span>)
-<span class="line-num">715</span>   <span class="ruby-ivar">@secret_key</span> = <span class="ruby-identifier">secret_key</span>
-<span class="line-num">716</span> <span class="ruby-keyword">end</span></pre>
+<span class="line-num">723</span> <span class="ruby-keyword">def</span> <span class="ruby-identifier">initialize</span>(<span class="ruby-identifier">secret_key</span>)
+<span class="line-num">724</span>   <span class="ruby-ivar">@secret_key</span> = <span class="ruby-identifier">secret_key</span>
+<span class="line-num">725</span> <span class="ruby-keyword">end</span></pre>
           </div>
 
 
@@ -1125,9 +1131,9 @@
 
           <div class="method-source-code" id="generate_signature-source">
             <pre class="ruby"><span class="ruby-comment"># File lib/shrine/plugins/derivation_endpoint.rb</span>
-<span class="line-num">753</span> <span class="ruby-keyword">def</span> <span class="ruby-identifier">generate_signature</span>(<span class="ruby-identifier">string</span>)
-<span class="line-num">754</span>   <span class="ruby-constant">OpenSSL</span><span class="ruby-operator">::</span><span class="ruby-constant">HMAC</span>.<span class="ruby-identifier">hexdigest</span>(<span class="ruby-constant">OpenSSL</span><span class="ruby-operator">::</span><span class="ruby-constant">Digest</span><span class="ruby-operator">::</span><span class="ruby-constant">SHA256</span>.<span class="ruby-identifier">new</span>, <span class="ruby-identifier">secret_key</span>, <span class="ruby-identifier">string</span>)
-<span class="line-num">755</span> <span class="ruby-keyword">end</span></pre>
+<span class="line-num">762</span> <span class="ruby-keyword">def</span> <span class="ruby-identifier">generate_signature</span>(<span class="ruby-identifier">string</span>)
+<span class="line-num">763</span>   <span class="ruby-constant">OpenSSL</span><span class="ruby-operator">::</span><span class="ruby-constant">HMAC</span>.<span class="ruby-identifier">hexdigest</span>(<span class="ruby-constant">OpenSSL</span><span class="ruby-operator">::</span><span class="ruby-constant">Digest</span><span class="ruby-operator">::</span><span class="ruby-constant">SHA256</span>.<span class="ruby-identifier">new</span>, <span class="ruby-identifier">secret_key</span>, <span class="ruby-identifier">string</span>)
+<span class="line-num">764</span> <span class="ruby-keyword">end</span></pre>
           </div>
 
 
@@ -1174,14 +1180,14 @@
 
           <div class="method-source-code" id="sign_url-source">
             <pre class="ruby"><span class="ruby-comment"># File lib/shrine/plugins/derivation_endpoint.rb</span>
-<span class="line-num">719</span> <span class="ruby-keyword">def</span> <span class="ruby-identifier">sign_url</span>(<span class="ruby-identifier">url</span>)
-<span class="line-num">720</span>   <span class="ruby-identifier">path</span>, <span class="ruby-identifier">query</span> = <span class="ruby-identifier">url</span>.<span class="ruby-identifier">split</span>(<span class="ruby-string">&quot;</span><span class="ruby-string">?</span><span class="ruby-string">&quot;</span>, <span class="ruby-value">2</span>)
-<span class="line-num">721</span> 
-<span class="line-num">722</span>   <span class="ruby-identifier">signature</span> = <span class="ruby-identifier">generate_signature</span>(<span class="ruby-string">&quot;</span><span class="ruby-string">#{</span><span class="ruby-identifier">path</span><span class="ruby-string">}</span><span class="ruby-string">?</span><span class="ruby-string">#{</span><span class="ruby-identifier">query</span><span class="ruby-string">}</span><span class="ruby-string">&quot;</span>)
-<span class="line-num">723</span>   <span class="ruby-identifier">query</span>     = [<span class="ruby-identifier">query</span>, <span class="ruby-string">&quot;</span><span class="ruby-string">signature=</span><span class="ruby-string">#{</span><span class="ruby-identifier">signature</span><span class="ruby-string">}</span><span class="ruby-string">&quot;</span>].<span class="ruby-identifier">reject</span> { <span class="ruby-operator">|</span><span class="ruby-identifier">part</span><span class="ruby-operator">|</span> <span class="ruby-identifier">part</span>.<span class="ruby-identifier">to_s</span>.<span class="ruby-identifier">empty?</span> }.<span class="ruby-identifier">join</span>(<span class="ruby-string">&quot;</span><span class="ruby-string">&amp;</span><span class="ruby-string">&quot;</span>)
-<span class="line-num">724</span> 
-<span class="line-num">725</span>   <span class="ruby-string">&quot;</span><span class="ruby-string">#{</span><span class="ruby-identifier">path</span><span class="ruby-string">}</span><span class="ruby-string">?</span><span class="ruby-string">#{</span><span class="ruby-identifier">query</span><span class="ruby-string">}</span><span class="ruby-string">&quot;</span>
-<span class="line-num">726</span> <span class="ruby-keyword">end</span></pre>
+<span class="line-num">728</span> <span class="ruby-keyword">def</span> <span class="ruby-identifier">sign_url</span>(<span class="ruby-identifier">url</span>)
+<span class="line-num">729</span>   <span class="ruby-identifier">path</span>, <span class="ruby-identifier">query</span> = <span class="ruby-identifier">url</span>.<span class="ruby-identifier">split</span>(<span class="ruby-string">&quot;</span><span class="ruby-string">?</span><span class="ruby-string">&quot;</span>, <span class="ruby-value">2</span>)
+<span class="line-num">730</span> 
+<span class="line-num">731</span>   <span class="ruby-identifier">signature</span> = <span class="ruby-identifier">generate_signature</span>(<span class="ruby-string">&quot;</span><span class="ruby-string">#{</span><span class="ruby-identifier">path</span><span class="ruby-string">}</span><span class="ruby-string">?</span><span class="ruby-string">#{</span><span class="ruby-identifier">query</span><span class="ruby-string">}</span><span class="ruby-string">&quot;</span>)
+<span class="line-num">732</span>   <span class="ruby-identifier">query</span>     = [<span class="ruby-identifier">query</span>, <span class="ruby-string">&quot;</span><span class="ruby-string">signature=</span><span class="ruby-string">#{</span><span class="ruby-identifier">signature</span><span class="ruby-string">}</span><span class="ruby-string">&quot;</span>].<span class="ruby-identifier">reject</span> { <span class="ruby-operator">|</span><span class="ruby-identifier">part</span><span class="ruby-operator">|</span> <span class="ruby-identifier">part</span>.<span class="ruby-identifier">to_s</span>.<span class="ruby-identifier">empty?</span> }.<span class="ruby-identifier">join</span>(<span class="ruby-string">&quot;</span><span class="ruby-string">&amp;</span><span class="ruby-string">&quot;</span>)
+<span class="line-num">733</span> 
+<span class="line-num">734</span>   <span class="ruby-string">&quot;</span><span class="ruby-string">#{</span><span class="ruby-identifier">path</span><span class="ruby-string">}</span><span class="ruby-string">?</span><span class="ruby-string">#{</span><span class="ruby-identifier">query</span><span class="ruby-string">}</span><span class="ruby-string">&quot;</span>
+<span class="line-num">735</span> <span class="ruby-keyword">end</span></pre>
           </div>
 
 
@@ -1228,13 +1234,13 @@
 
           <div class="method-source-code" id="verify_signature-source">
             <pre class="ruby"><span class="ruby-comment"># File lib/shrine/plugins/derivation_endpoint.rb</span>
-<span class="line-num">743</span> <span class="ruby-keyword">def</span> <span class="ruby-identifier">verify_signature</span>(<span class="ruby-identifier">string</span>, <span class="ruby-identifier">signature</span>)
-<span class="line-num">744</span>   <span class="ruby-keyword">if</span> <span class="ruby-identifier">signature</span>.<span class="ruby-identifier">nil?</span>
-<span class="line-num">745</span>     <span class="ruby-identifier">fail</span> <span class="ruby-constant">InvalidSignature</span>, <span class="ruby-string">&quot;</span><span class="ruby-string">missing \&quot;signature\&quot; param</span><span class="ruby-string">&quot;</span>
-<span class="line-num">746</span>   <span class="ruby-keyword">elsif</span> <span class="ruby-operator">!</span><span class="ruby-constant">Rack</span><span class="ruby-operator">::</span><span class="ruby-constant">Utils</span>.<span class="ruby-identifier">secure_compare</span>(<span class="ruby-identifier">signature</span>, <span class="ruby-identifier">generate_signature</span>(<span class="ruby-identifier">string</span>))
-<span class="line-num">747</span>     <span class="ruby-identifier">fail</span> <span class="ruby-constant">InvalidSignature</span>, <span class="ruby-string">&quot;</span><span class="ruby-string">provided signature does not match the calculated signature</span><span class="ruby-string">&quot;</span>
-<span class="line-num">748</span>   <span class="ruby-keyword">end</span>
-<span class="line-num">749</span> <span class="ruby-keyword">end</span></pre>
+<span class="line-num">752</span> <span class="ruby-keyword">def</span> <span class="ruby-identifier">verify_signature</span>(<span class="ruby-identifier">string</span>, <span class="ruby-identifier">signature</span>)
+<span class="line-num">753</span>   <span class="ruby-keyword">if</span> <span class="ruby-identifier">signature</span>.<span class="ruby-identifier">nil?</span>
+<span class="line-num">754</span>     <span class="ruby-identifier">fail</span> <span class="ruby-constant">InvalidSignature</span>, <span class="ruby-string">&quot;</span><span class="ruby-string">missing \&quot;signature\&quot; param</span><span class="ruby-string">&quot;</span>
+<span class="line-num">755</span>   <span class="ruby-keyword">elsif</span> <span class="ruby-operator">!</span><span class="ruby-constant">Rack</span><span class="ruby-operator">::</span><span class="ruby-constant">Utils</span>.<span class="ruby-identifier">secure_compare</span>(<span class="ruby-identifier">signature</span>, <span class="ruby-identifier">generate_signature</span>(<span class="ruby-identifier">string</span>))
+<span class="line-num">756</span>     <span class="ruby-identifier">fail</span> <span class="ruby-constant">InvalidSignature</span>, <span class="ruby-string">&quot;</span><span class="ruby-string">provided signature does not match the calculated signature</span><span class="ruby-string">&quot;</span>
+<span class="line-num">757</span>   <span class="ruby-keyword">end</span>
+<span class="line-num">758</span> <span class="ruby-keyword">end</span></pre>
           </div>
 
 
@@ -1281,14 +1287,14 @@
 
           <div class="method-source-code" id="verify_url-source">
             <pre class="ruby"><span class="ruby-comment"># File lib/shrine/plugins/derivation_endpoint.rb</span>
-<span class="line-num">734</span> <span class="ruby-keyword">def</span> <span class="ruby-identifier">verify_url</span>(<span class="ruby-identifier">url</span>)
-<span class="line-num">735</span>   <span class="ruby-identifier">path</span>, <span class="ruby-identifier">query</span> = <span class="ruby-identifier">url</span>.<span class="ruby-identifier">split</span>(<span class="ruby-string">&quot;</span><span class="ruby-string">?</span><span class="ruby-string">&quot;</span>, <span class="ruby-value">2</span>)
-<span class="line-num">736</span> 
-<span class="line-num">737</span>   <span class="ruby-identifier">params</span>    = <span class="ruby-identifier">query</span>.<span class="ruby-identifier">to_s</span>.<span class="ruby-identifier">split</span>(<span class="ruby-string">&quot;</span><span class="ruby-string">&amp;</span><span class="ruby-string">&quot;</span>, -<span class="ruby-value">1</span>)
-<span class="line-num">738</span>   <span class="ruby-identifier">signature</span> = <span class="ruby-identifier">params</span>.<span class="ruby-identifier">pop</span>.<span class="ruby-identifier">delete_prefix</span>(<span class="ruby-string">&quot;</span><span class="ruby-string">signature=</span><span class="ruby-string">&quot;</span>) <span class="ruby-keyword">if</span> <span class="ruby-identifier">params</span>.<span class="ruby-identifier">last</span>&amp;.<span class="ruby-identifier">start_with?</span>(<span class="ruby-string">&quot;</span><span class="ruby-string">signature=</span><span class="ruby-string">&quot;</span>)
-<span class="line-num">739</span> 
-<span class="line-num">740</span>   <span class="ruby-identifier">verify_signature</span>(<span class="ruby-string">&quot;</span><span class="ruby-string">#{</span><span class="ruby-identifier">path</span><span class="ruby-string">}</span><span class="ruby-string">?</span><span class="ruby-string">#{</span><span class="ruby-identifier">params</span>.<span class="ruby-identifier">join</span>(<span class="ruby-string">&quot;</span><span class="ruby-string">&amp;</span><span class="ruby-string">&quot;</span>)<span class="ruby-string">}</span><span class="ruby-string">&quot;</span>, <span class="ruby-identifier">signature</span>)
-<span class="line-num">741</span> <span class="ruby-keyword">end</span></pre>
+<span class="line-num">743</span> <span class="ruby-keyword">def</span> <span class="ruby-identifier">verify_url</span>(<span class="ruby-identifier">url</span>)
+<span class="line-num">744</span>   <span class="ruby-identifier">path</span>, <span class="ruby-identifier">query</span> = <span class="ruby-identifier">url</span>.<span class="ruby-identifier">split</span>(<span class="ruby-string">&quot;</span><span class="ruby-string">?</span><span class="ruby-string">&quot;</span>, <span class="ruby-value">2</span>)
+<span class="line-num">745</span> 
+<span class="line-num">746</span>   <span class="ruby-identifier">params</span>    = <span class="ruby-identifier">query</span>.<span class="ruby-identifier">to_s</span>.<span class="ruby-identifier">split</span>(<span class="ruby-string">&quot;</span><span class="ruby-string">&amp;</span><span class="ruby-string">&quot;</span>, -<span class="ruby-value">1</span>)
+<span class="line-num">747</span>   <span class="ruby-identifier">signature</span> = <span class="ruby-identifier">params</span>.<span class="ruby-identifier">pop</span>.<span class="ruby-identifier">delete_prefix</span>(<span class="ruby-string">&quot;</span><span class="ruby-string">signature=</span><span class="ruby-string">&quot;</span>) <span class="ruby-keyword">if</span> <span class="ruby-identifier">params</span>.<span class="ruby-identifier">last</span>&amp;.<span class="ruby-identifier">start_with?</span>(<span class="ruby-string">&quot;</span><span class="ruby-string">signature=</span><span class="ruby-string">&quot;</span>)
+<span class="line-num">748</span> 
+<span class="line-num">749</span>   <span class="ruby-identifier">verify_signature</span>(<span class="ruby-string">&quot;</span><span class="ruby-string">#{</span><span class="ruby-identifier">path</span><span class="ruby-string">}</span><span class="ruby-string">?</span><span class="ruby-string">#{</span><span class="ruby-identifier">params</span>.<span class="ruby-identifier">join</span>(<span class="ruby-string">&quot;</span><span class="ruby-string">&amp;</span><span class="ruby-string">&quot;</span>)<span class="ruby-string">}</span><span class="ruby-string">&quot;</span>, <span class="ruby-identifier">signature</span>)
+<span class="line-num">750</span> <span class="ruby-keyword">end</span></pre>
           </div>
 
 

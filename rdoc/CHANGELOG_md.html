@@ -11,7 +11,7 @@
   <meta name="keywords" content="ruby,documentation,CHANGELOG">
   <meta
     name="description"
-    content="CHANGELOG: github. net_http`, which means `Down."
+    content="CHANGELOG: github. range` is given and the file size is unknown (@Asimmirzac) * `download_endpoint`, `derivation_endpoint` – Omit the `Content-Length` header wh"
   >
 
 
@@ -23,7 +23,7 @@
 
 
 
-    <meta property="og:description" content="github. net_http`, which means `Down.">
+    <meta property="og:description" content="github. range` is given and the file size is unknown (@Asimmirzac) * `download_endpoint`, `derivation_endpoint` – Omit the `Content-Length` header wh">
 
 
 
@@ -35,7 +35,7 @@
 
 
 
-    <meta name="twitter:description" content="github. net_http`, which means `Down.">
+    <meta name="twitter:description" content="github. range` is given and the file size is unknown (@Asimmirzac) * `download_endpoint`, `derivation_endpoint` – Omit the `Content-Length` header wh">
 
 
 
@@ -757,6 +757,12 @@
                   </li>
 
                   <li>
+                    <a href="./doc/release_notes/3_12_1_md.html">
+                      3.12.1
+                    </a>
+                  </li>
+
+                  <li>
                     <a href="./doc/release_notes/3_2_0_md.html">
                       3.2.0
                     </a>
@@ -881,6 +887,24 @@
 
 <main role="main" aria-label="Page CHANGELOG.md">
 
+<span id="label-3.12.1+-282026-12-06-29" class="legacy-anchor"></span>
+<h2 id="3121-2026-12-06"><a href="#3121-2026-12-06"><a href="doc/release_notes/3_12_1_md.html">3.12.1</a> (2026-12-06)</a></h2>
+<ul><li>
+<p><code>derivation_endpoint</code> – Read URL options only from the signed query string, so that options in a form-encoded GET request body cannot bypass URL expiration or (with <code>upload: true</code> and FileSystem storage) overwrite or read other stored files through <code>version</code> (<a href="https://github.com/shrinerb/shrine/security/advisories/GHSA-fwrf-4qxv-qph3">GHSA-fwrf-4qxv-qph3</a>) (@janko)</p>
+</li><li>
+<p><code>derivation_endpoint</code> – Return <code>400 Bad Request</code> when the <code>version</code> URL param contains a path separator (@janko)</p>
+</li><li>
+<p><code>rack_response</code> – Make <code>FileBody#to_path</code> return a <code>String</code> instead of a <code>Pathname</code>, and don’t define it for range responses, where the file has more content than the body yields (@janko)</p>
+</li><li>
+<p><code>rack_response</code> – Fix <code>FileBody#each</code> raising <code>LocalJumpError</code> when called without a block (@Asimmirzac)</p>
+</li><li>
+<p><code>rack_response</code> – Make <code>FileBody#bytesize</code> return the known file or range size without reading the content, and <code>nil</code> when the size is unknown (@Asimmirzac, @janko)</p>
+</li><li>
+<p><code>rack_response</code> – Return a full <code>200 OK</code> response instead of raising <code>NoMethodError</code> when <code>:range</code> is given and the file size is unknown (@Asimmirzac)</p>
+</li><li>
+<p><code>download_endpoint</code>, <code>derivation_endpoint</code> – Omit the <code>Content-Length</code> header when the file size is unknown, instead of raising <code>LocalJumpError</code> (@janko)</p>
+</li></ul>
+
 <span id="label-3.12.0+-282026-12-04-29" class="legacy-anchor"></span>
 <h2 id="3120-2026-12-04"><a href="#3120-2026-12-04"><a href="doc/release_notes/3_12_0_md.html">3.12.0</a> (2026-12-04)</a></h2>
 <ul><li>
@@ -892,7 +916,7 @@
 </li><li>
 <p><code>download_endpoint</code> – Return <code>403 Forbidden</code> instead of raising <code>NoMethodError</code> when the signature query parameter is missing (@janko)</p>
 </li><li>
-<p><code>remote_url</code> – Refuse URLs and redirects resolving to private IP addresses by passing <code>allow_private: false</code> to the downloader, which can be disabled with <code>allow_private: true</code>; custom downloaders now need to accept the <code>:allow_private</code> keyword argument (@janko)</p>
+<p><code>remote_url</code> – Refuse URLs and redirects resolving to private IP addresses by passing <code>allow_private: false</code> to the downloader, which can be disabled with <code>allow_private: true</code>; custom downloaders now need to accept the <code>:allow_private</code> keyword argument (<a href="https://github.com/shrinerb/shrine/security/advisories/GHSA-8pcg-7622-jh8g">GHSA-8pcg-7622-jh8g</a>) (@janko)</p>
 </li><li>
 <p><code>remote_url</code> – Allow passing <code>:net_http</code>, <code>:http</code> or <code>:httpx</code> as <code>:downloader</code> to use the corresponding Down backend, defaulting to <code>:net_http</code>, which means <code>Down.backend</code> is no longer used (@janko)</p>
 </li><li>

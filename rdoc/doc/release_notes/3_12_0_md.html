@@ -757,6 +757,12 @@
                   </li>
 
                   <li>
+                    <a href="../../doc/release_notes/3_12_1_md.html">
+                      3.12.1
+                    </a>
+                  </li>
+
+                  <li>
                     <a href="../../doc/release_notes/3_2_0_md.html">
                       3.2.0
                     </a>
@@ -896,7 +902,7 @@
 
 <p>The endpoint returns <code>403 Forbidden</code> for URLs with a missing or invalid signature. File responses now also include the <code>X-Content-Type-Options: nosniff</code> header.</p>
 <ul><li>
-<p>The <code>remote_url</code> plugin now refuses URLs and redirects that resolve to private IP addresses (localhost, private networks, link-local addresses such as cloud metadata endpoints etc), which prevents server-side request forgery. This is done by passing <code>allow_private: false</code> to the downloader. If you need to download from internal addresses, and the URLs don’t come from untrusted sources, you can allow it:</p>
+<p>The <code>remote_url</code> plugin now refuses URLs and redirects that resolve to private IP addresses (localhost, private networks, link-local addresses such as cloud metadata endpoints etc), which prevents server-side request forgery (<a href="https://github.com/shrinerb/shrine/security/advisories/GHSA-8pcg-7622-jh8g">GHSA-8pcg-7622-jh8g</a>). This is done by passing <code>allow_private: false</code> to the downloader. If you need to download from internal addresses, and the URLs don’t come from untrusted sources, you can allow it:</p>
 </li></ul>
 
 <p><code>rb  plugin :remote_url, max_size: 20*1024*1024, allow_private: true  # or  attacher.assign_remote_url(url, downloader: { allow_private: true })  </code></p>

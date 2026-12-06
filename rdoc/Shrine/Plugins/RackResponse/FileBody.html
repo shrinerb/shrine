@@ -760,6 +760,12 @@
                   </li>
 
                   <li>
+                    <a href="../../../doc/release_notes/3_12_1_md.html">
+                      3.12.1
+                    </a>
+                  </li>
+
+                  <li>
                     <a href="../../../doc/release_notes/3_2_0_md.html">
                       3.2.0
                     </a>
@@ -1089,10 +1095,10 @@
 
           <div class="method-source-code" id="new-source">
             <pre class="ruby"><span class="ruby-comment"># File lib/shrine/plugins/rack_response.rb</span>
-<span class="line-num">127</span> <span class="ruby-keyword">def</span> <span class="ruby-identifier">initialize</span>(<span class="ruby-identifier">file</span>, <span class="ruby-value">range:</span> <span class="ruby-keyword">nil</span>)
-<span class="line-num">128</span>   <span class="ruby-ivar">@file</span>  = <span class="ruby-identifier">file</span>
-<span class="line-num">129</span>   <span class="ruby-ivar">@range</span> = <span class="ruby-identifier">range</span>
-<span class="line-num">130</span> <span class="ruby-keyword">end</span></pre>
+<span class="line-num">129</span> <span class="ruby-keyword">def</span> <span class="ruby-identifier">initialize</span>(<span class="ruby-identifier">file</span>, <span class="ruby-value">range:</span> <span class="ruby-keyword">nil</span>)
+<span class="line-num">130</span>   <span class="ruby-ivar">@file</span>  = <span class="ruby-identifier">file</span>
+<span class="line-num">131</span>   <span class="ruby-ivar">@range</span> = <span class="ruby-identifier">range</span>
+<span class="line-num">132</span> <span class="ruby-keyword">end</span></pre>
           </div>
 
 
@@ -1153,9 +1159,9 @@
 
           <div class="method-source-code" id="bytesize-source">
             <pre class="ruby"><span class="ruby-comment"># File lib/shrine/plugins/rack_response.rb</span>
-<span class="line-num">146</span> <span class="ruby-keyword">def</span> <span class="ruby-identifier">bytesize</span>
-<span class="line-num">147</span>   <span class="ruby-identifier">each</span>.<span class="ruby-identifier">inject</span>(<span class="ruby-value">0</span>) { <span class="ruby-operator">|</span><span class="ruby-identifier">sum</span>, <span class="ruby-identifier">chunk</span><span class="ruby-operator">|</span> <span class="ruby-identifier">sum</span> += <span class="ruby-identifier">chunk</span>.<span class="ruby-identifier">length</span> }
-<span class="line-num">148</span> <span class="ruby-keyword">end</span></pre>
+<span class="line-num">153</span> <span class="ruby-keyword">def</span> <span class="ruby-identifier">bytesize</span>
+<span class="line-num">154</span>   <span class="ruby-identifier">range</span> <span class="ruby-operator">?</span> <span class="ruby-identifier">range</span>.<span class="ruby-identifier">size</span> <span class="ruby-operator">:</span> <span class="ruby-identifier">file</span>.<span class="ruby-identifier">size</span>
+<span class="line-num">155</span> <span class="ruby-keyword">end</span></pre>
           </div>
 
 
@@ -1163,7 +1169,7 @@
         <div class="method-description">
 
 
-          
+          <p>Returns the number of bytes the body will yield, or nil when the file size is unknown. The content isn’t read to calculate the size, because the body couldn’t be streamed afterwards.</p>
 
 
         </div>
@@ -1202,9 +1208,9 @@
 
           <div class="method-source-code" id="close-source">
             <pre class="ruby"><span class="ruby-comment"># File lib/shrine/plugins/rack_response.rb</span>
-<span class="line-num">142</span> <span class="ruby-keyword">def</span> <span class="ruby-identifier">close</span>
-<span class="line-num">143</span>   <span class="ruby-identifier">file</span>.<span class="ruby-identifier">close</span>
-<span class="line-num">144</span> <span class="ruby-keyword">end</span></pre>
+<span class="line-num">146</span> <span class="ruby-keyword">def</span> <span class="ruby-identifier">close</span>
+<span class="line-num">147</span>   <span class="ruby-identifier">file</span>.<span class="ruby-identifier">close</span>
+<span class="line-num">148</span> <span class="ruby-keyword">end</span></pre>
           </div>
 
 
@@ -1251,13 +1257,15 @@
 
           <div class="method-source-code" id="each-source">
             <pre class="ruby"><span class="ruby-comment"># File lib/shrine/plugins/rack_response.rb</span>
-<span class="line-num">133</span> <span class="ruby-keyword">def</span> <span class="ruby-identifier">each</span>(<span class="ruby-operator">&amp;</span><span class="ruby-identifier">block</span>)
-<span class="line-num">134</span>   <span class="ruby-keyword">if</span> <span class="ruby-identifier">range</span>
-<span class="line-num">135</span>     <span class="ruby-identifier">read_partial_chunks</span>(<span class="ruby-operator">&amp;</span><span class="ruby-identifier">block</span>)
-<span class="line-num">136</span>   <span class="ruby-keyword">else</span>
-<span class="line-num">137</span>     <span class="ruby-identifier">read_chunks</span>(<span class="ruby-operator">&amp;</span><span class="ruby-identifier">block</span>)
-<span class="line-num">138</span>   <span class="ruby-keyword">end</span>
-<span class="line-num">139</span> <span class="ruby-keyword">end</span></pre>
+<span class="line-num">135</span> <span class="ruby-keyword">def</span> <span class="ruby-identifier">each</span>(<span class="ruby-operator">&amp;</span><span class="ruby-identifier">block</span>)
+<span class="line-num">136</span>   <span class="ruby-keyword">return</span> <span class="ruby-identifier">enum_for</span>(<span class="ruby-identifier">__method__</span>) <span class="ruby-keyword">unless</span> <span class="ruby-identifier">block_given?</span>
+<span class="line-num">137</span> 
+<span class="line-num">138</span>   <span class="ruby-keyword">if</span> <span class="ruby-identifier">range</span>
+<span class="line-num">139</span>     <span class="ruby-identifier">read_partial_chunks</span>(<span class="ruby-operator">&amp;</span><span class="ruby-identifier">block</span>)
+<span class="line-num">140</span>   <span class="ruby-keyword">else</span>
+<span class="line-num">141</span>     <span class="ruby-identifier">read_chunks</span>(<span class="ruby-operator">&amp;</span><span class="ruby-identifier">block</span>)
+<span class="line-num">142</span>   <span class="ruby-keyword">end</span>
+<span class="line-num">143</span> <span class="ruby-keyword">end</span></pre>
           </div>
 
 
@@ -1304,9 +1312,9 @@
 
           <div class="method-source-code" id="method_missing-source">
             <pre class="ruby"><span class="ruby-comment"># File lib/shrine/plugins/rack_response.rb</span>
-<span class="line-num">156</span> <span class="ruby-keyword">def</span> <span class="ruby-identifier">method_missing</span>(<span class="ruby-identifier">name</span>, <span class="ruby-operator">*</span><span class="ruby-identifier">args</span>, <span class="ruby-operator">&amp;</span><span class="ruby-identifier">block</span>)
-<span class="line-num">157</span>   <span class="ruby-identifier">name</span> <span class="ruby-operator">==</span> <span class="ruby-value">:</span><span class="ruby-value">to_path</span> <span class="ruby-operator">&amp;&amp;</span> <span class="ruby-identifier">path</span> <span class="ruby-keyword">or</span> <span class="ruby-keyword">super</span>
-<span class="line-num">158</span> <span class="ruby-keyword">end</span></pre>
+<span class="line-num">163</span> <span class="ruby-keyword">def</span> <span class="ruby-identifier">method_missing</span>(<span class="ruby-identifier">name</span>, <span class="ruby-operator">*</span><span class="ruby-identifier">args</span>, <span class="ruby-operator">&amp;</span><span class="ruby-identifier">block</span>)
+<span class="line-num">164</span>   <span class="ruby-identifier">name</span> <span class="ruby-operator">==</span> <span class="ruby-value">:</span><span class="ruby-value">to_path</span> <span class="ruby-operator">&amp;&amp;</span> <span class="ruby-identifier">path</span> <span class="ruby-keyword">or</span> <span class="ruby-keyword">super</span>
+<span class="line-num">165</span> <span class="ruby-keyword">end</span></pre>
           </div>
 
 
@@ -1358,9 +1366,9 @@
 
           <div class="method-source-code" id="respond_to_missing-3F-source">
             <pre class="ruby"><span class="ruby-comment"># File lib/shrine/plugins/rack_response.rb</span>
-<span class="line-num">151</span> <span class="ruby-keyword">def</span> <span class="ruby-identifier">respond_to_missing?</span>(<span class="ruby-identifier">name</span>, <span class="ruby-identifier">include_private</span> = <span class="ruby-keyword">false</span>)
-<span class="line-num">152</span>   <span class="ruby-identifier">name</span> <span class="ruby-operator">==</span> <span class="ruby-value">:</span><span class="ruby-value">to_path</span> <span class="ruby-operator">&amp;&amp;</span> <span class="ruby-identifier">path</span>
-<span class="line-num">153</span> <span class="ruby-keyword">end</span></pre>
+<span class="line-num">158</span> <span class="ruby-keyword">def</span> <span class="ruby-identifier">respond_to_missing?</span>(<span class="ruby-identifier">name</span>, <span class="ruby-identifier">include_private</span> = <span class="ruby-keyword">false</span>)
+<span class="line-num">159</span>   <span class="ruby-identifier">name</span> <span class="ruby-operator">==</span> <span class="ruby-value">:</span><span class="ruby-value">to_path</span> <span class="ruby-operator">&amp;&amp;</span> <span class="ruby-identifier">path</span>
+<span class="line-num">160</span> <span class="ruby-keyword">end</span></pre>
           </div>
 
 
