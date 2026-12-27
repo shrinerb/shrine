@@ -41,7 +41,7 @@ direct uploads for fully asynchronous user experience.
   # general testing helpers
   gem.add_development_dependency "rake", ">= 11.1"
   gem.add_development_dependency "minitest", "~> 6.0"
-  gem.add_development_dependency "mocha", "~> 3.0"
+  gem.add_development_dependency "mocha", "~> 4.0"
   gem.add_development_dependency "warning", "~> 1.5"
 
   # for endpoint plugins
