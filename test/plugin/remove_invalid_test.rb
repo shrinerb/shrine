@@ -71,6 +71,14 @@ describe Shrine::Plugins::RemoveInvalid do
         assert @attacher.changed?
       end
 
+      it "passes options to the validation block" do
+        validate_options = nil
+        @attacher.class.validate { |**options| validate_options = options }
+        @attacher.attach_cached(fakeio, validate: { foo: "bar" })
+
+        assert_equal({ foo: "bar" }, validate_options)
+      end
+
       describe "with derivatives plugin" do
         before do
           @shrine.plugin :derivatives
