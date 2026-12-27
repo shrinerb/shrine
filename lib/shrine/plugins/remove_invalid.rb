@@ -9,7 +9,7 @@ class Shrine
       end
 
       module AttacherMethods
-        def validate(*)
+        def validate(**)
           super
         ensure
           deassign if errors.any?
