@@ -86,6 +86,10 @@ describe Shrine::Plugins::DataUri do
         io = @shrine.data_uri("data:,content")
         assert_equal "text/plain", io.content_type
 
+        io = @shrine.data_uri("data:;charset=utf-8,content")
+        assert_equal "text/plain;charset=utf-8", io.content_type
+        assert_equal "content",                  io.read
+
         assert_raises(Shrine::Plugins::DataUri::ParseError) do
           @shrine.data_uri("data:content")
         end
@@ -114,6 +118,10 @@ describe Shrine::Plugins::DataUri do
         io = @shrine.data_uri("data:;base64,#{Base64.encode64("content")}")
         assert_equal "text/plain", io.content_type
         assert_equal "content",    io.read
+
+        io = @shrine.data_uri("data:;charset=utf-8;base64,#{Base64.encode64("content")}")
+        assert_equal "text/plain;charset=utf-8", io.content_type
+        assert_equal "content",                  io.read
 
         assert_raises(Shrine::Plugins::DataUri::ParseError) do
           @shrine.data_uri("data:base64,#{Base64.encode64("content")}")

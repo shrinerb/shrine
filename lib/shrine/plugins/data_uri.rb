@@ -17,7 +17,7 @@ class Shrine
       class ParseError < Error; end
 
       DATA_REGEXP          = /data:/
-      MEDIA_TYPE_REGEXP    = /[-\w.+]+\/[-\w.+]+(;[-\w.+]+=[^;,]+)*/
+      MEDIA_TYPE_REGEXP    = /([-\w.+]+\/[-\w.+]+)?(;[-\w.+]+=[^;,]+)*/
       BASE64_REGEXP        = /;base64/
       CONTENT_SEPARATOR    = /,/
       DEFAULT_CONTENT_TYPE = "text/plain"
@@ -109,6 +109,8 @@ class Shrine
           scanner = StringScanner.new(uri)
           scanner.scan(DATA_REGEXP) or raise ParseError, "data URI has invalid format"
           media_type = scanner.scan(MEDIA_TYPE_REGEXP)
+          # type/subtype can be omitted, with or without parameters (RFC 2397)
+          media_type = "#{DEFAULT_CONTENT_TYPE}#{media_type}" if media_type.empty? || media_type.start_with?(";")
           base64 = scanner.scan(BASE64_REGEXP)
           scanner.scan(CONTENT_SEPARATOR) or raise ParseError, "data URI has invalid format"
 
