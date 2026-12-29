@@ -128,6 +128,16 @@ describe Shrine::Plugins::DataUri do
         end
       end
 
+      it "accepts case-insensitive scheme, media type and base64 marker" do
+        io = @shrine.data_uri("DATA:Image/PNG;BASE64,#{Base64.encode64("content")}")
+        assert_equal "image/png", io.content_type
+        assert_equal "content",   io.read
+
+        io = @shrine.data_uri("Data:Text/Plain;Charset=UTF-8,content")
+        assert_equal "text/plain;Charset=UTF-8", io.content_type
+        assert_equal "content",                  io.read
+      end
+
       it "accepts data URIs with blank content" do
         io = @shrine.data_uri("data:,")
         assert_equal "", io.read

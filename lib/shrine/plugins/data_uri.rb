@@ -16,9 +16,9 @@ class Shrine
     module DataUri
       class ParseError < Error; end
 
-      DATA_REGEXP          = /data:/
+      DATA_REGEXP          = /data:/i
       MEDIA_TYPE_REGEXP    = /([-\w.+]+\/[-\w.+]+)?(;[-\w.+]+=[^;,]+)*/
-      BASE64_REGEXP        = /;base64/
+      BASE64_REGEXP        = /;base64/i
       CONTENT_SEPARATOR    = /,/
       DEFAULT_CONTENT_TYPE = "text/plain"
       BASE64_ALPHABET      = "A-Za-z0-9+/"
@@ -111,6 +111,8 @@ class Shrine
           media_type = scanner.scan(MEDIA_TYPE_REGEXP)
           # type/subtype can be omitted, with or without parameters (RFC 2397)
           media_type = "#{DEFAULT_CONTENT_TYPE}#{media_type}" if media_type.empty? || media_type.start_with?(";")
+          # Media types are case-insensitive, parameter values are not.
+          media_type = media_type.sub(%r{\A[^;]+}) { |type| type.downcase }
           base64 = scanner.scan(BASE64_REGEXP)
           scanner.scan(CONTENT_SEPARATOR) or raise ParseError, "data URI has invalid format"
 
