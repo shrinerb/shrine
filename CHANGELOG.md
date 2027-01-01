@@ -1,4 +1,4 @@
-## HEAD
+## 3.12.2 (2027-01-01)
 
 * `derivation_endpoint` – Strip only the last file extension from the source id in the default upload location, so that with `upload: true` source files such as `john.doe/avatar.jpg` and `john.smith/avatar.jpg` don't share derivatives ([GHSA-9qxw-m972-p726](https://github.com/shrinerb/shrine/security/advisories/GHSA-9qxw-m972-p726)) (@janko)
 
