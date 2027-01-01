@@ -1,3 +1,11 @@
+## HEAD
+
+* `derivation_endpoint` – Strip only the last file extension from the source id in the default upload location, so that with `upload: true` source files such as `john.doe/avatar.jpg` and `john.smith/avatar.jpg` don't share derivatives ([GHSA-9qxw-m972-p726](https://github.com/shrinerb/shrine/security/advisories/GHSA-9qxw-m972-p726)) (@janko)
+
+* `data_uri` – Accept data URIs that have parameters but no media type, e.g. `data:;charset=utf-8,content` (@amalsaidov)
+
+* `remove_invalid` – Fix `ArgumentError` when passing validation options (@vikashagarwal)
+
 ## 3.12.1 (2026-12-06)
 
 * `derivation_endpoint` – Read URL options only from the signed query string, so that options in a form-encoded GET request body cannot bypass URL expiration or (with `upload: true` and FileSystem storage) overwrite or read other stored files through `version` ([GHSA-fwrf-4qxv-qph3](https://github.com/shrinerb/shrine/security/advisories/GHSA-fwrf-4qxv-qph3)) (@janko)

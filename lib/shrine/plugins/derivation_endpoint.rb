@@ -251,8 +251,11 @@ class Shrine
 
     # For derivation "thumbnail" with arguments "600/400" and source id of
     # "1f6375ad.ext", returns "1f6375ad/thumbnail-600-400".
+    #
+    # Only the last extension is removed, because stripping any other dotted
+    # part of the id would make different source files share derivatives.
     def default_upload_location
-      directory = source.id.sub(/\.[^\/]+/, "")
+      directory = source.id.sub(/\.[^\/.]+\z/, "")
       filename  = [name, *args].join("-")
 
       [directory, filename].join("/")

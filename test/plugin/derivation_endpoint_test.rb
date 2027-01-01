@@ -1294,6 +1294,20 @@ describe Shrine::Plugins::DerivationEndpoint do
         assert_equal "foo-1", upload_location
       end
 
+      it "strips only the last extension from default upload location" do
+        {
+          "foo.jpg"                    => "foo/gray",
+          "user/john.doe/avatar.jpg"   => "user/john.doe/avatar/gray",
+          "user/john.smith/avatar.jpg" => "user/john.smith/avatar/gray",
+          "user/john.doe/avatar"       => "user/john.doe/avatar/gray",
+          "user/john.doe.jpg"          => "user/john.doe/gray",
+          "user/john.smith.jpg"        => "user/john.smith/gray",
+        }.each do |id, upload_location|
+          uploaded_file = @uploader.upload(fakeio, location: id)
+          assert_equal upload_location, uploaded_file.derivation(:gray).option(:upload_location)
+        end
+      end
+
       it "returns adhoc options before plugin options" do
         @shrine.plugin :derivation_endpoint, upload: true
         derivation = @uploaded_file.derivation(:gray)
