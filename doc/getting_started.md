@@ -928,8 +928,8 @@ and the [shrine-tus] gem for the glue.
 
 ```rb
 # Gemfile
-gem "tus-server", "~> 2.0"
-gem "shrine-tus", "~> 2.1"
+gem "tus-server", "~> 3.0"
+gem "shrine-tus", "~> 3.0"
 ```
 ```rb
 require "shrine/storage/tus"
