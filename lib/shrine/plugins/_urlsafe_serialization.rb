@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "base64"
 require "json"
 
 class Shrine
@@ -74,11 +73,13 @@ class Shrine
         end
 
         def base64_encode(data)
-          Base64.urlsafe_encode64(data, padding: false)
+          [data].pack("m0").tr("+/", "-_").delete("=")
         end
 
         def base64_decode(data)
-          Base64.urlsafe_decode64(data)
+          data = data.tr("-_", "+/")
+          data = data.ljust((data.length + 3) & ~3, "=") unless data.end_with?("=") # add padding
+          data.unpack1("m0")
         end
 
         def json_decode(data)

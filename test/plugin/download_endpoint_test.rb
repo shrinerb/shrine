@@ -3,6 +3,7 @@ require "shrine/plugins/download_endpoint"
 require "rack/test"
 require "uri"
 require "down/chunked_io"
+require "base64"
 
 describe Shrine::Plugins::DownloadEndpoint do
   def app

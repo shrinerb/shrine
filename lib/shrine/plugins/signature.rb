@@ -113,8 +113,7 @@ class Shrine
         end
 
         def encode_base64(hash)
-          require "base64"
-          Base64.strict_encode64(hash)
+          [hash].pack("m0")
         end
       end
 

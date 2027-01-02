@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require 'openssl'
-require 'base64'
 
 class Shrine
   module Plugins
@@ -93,7 +92,7 @@ class Shrine
           )
 
           Rack::Utils.build_query({
-            signature: Base64.urlsafe_encode64(signature),
+            signature: [signature].pack("m0").tr("+/", "-_"),
             expires_at: expires_at,
           }.compact)
         end
@@ -242,7 +241,7 @@ class Shrine
         "#{serialized}--#{expires_at}"
       )
 
-      if !Rack::Utils.secure_compare(signature, Base64.urlsafe_encode64(calculated_signature))
+      if !Rack::Utils.secure_compare(signature, [calculated_signature].pack("m0").tr("+/", "-_"))
         error!(403, "Signature does not match")
       end
     end

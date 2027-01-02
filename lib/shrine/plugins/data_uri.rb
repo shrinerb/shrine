@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "base64"
 require "strscan"
 if RUBY_VERSION >= "4.0"
   require "cgi/escape" # CGI.unescapeURIComponent
@@ -75,7 +74,7 @@ class Shrine
         # Creates an IO-like object from parsed data URI.
         def create_data_file(info, filename: nil)
           content_type = info[:content_type] || DEFAULT_CONTENT_TYPE
-          content      = info[:base64] ? Base64.decode64(info[:data]) : CGI.unescapeURIComponent(info[:data])
+          content      = info[:base64] ? info[:data].unpack1("m") : CGI.unescapeURIComponent(info[:data])
 
           data_file = Shrine::DataFile.new(content, content_type: content_type, filename: filename)
           info[:data].clear
@@ -176,7 +175,7 @@ class Shrine
         # Returns contents of the file base64-encoded.
         def base64
           binary = open { |io| io.read }
-          result = Base64.strict_encode64(binary)
+          result = [binary].pack("m0")
           binary.clear # deallocate string
           result
         end
