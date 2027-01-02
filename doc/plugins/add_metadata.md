@@ -60,20 +60,16 @@ You can also extract multiple metadata values at once, by using `add_metadata`
 without an argument and returning a hash of metadata.
 
 ```rb
-require "exif" # https://github.com/tonytonyjan/exif
+require "exiftool" # https://github.com/exiftool-rb/exiftool.rb
 
 class ImageUploader < Shrine
   add_metadata do |io|
-    begin
-      data = Exif::Data.new(io)
-    rescue Exif::NotReadable # not a valid image
-      next {}
-    end
+    exif = Shrine.with_file(io) { |file| Exiftool.new(file.path).to_hash }
 
-    { "date_time"     => data.date_time,
-      "flash"         => data.flash,
-      "focal_length"  => data.focal_length,
-      "exposure_time" => data.exposure_time }
+    { "date_time"     => exif[:date_time_original],
+      "flash"         => exif[:flash],
+      "focal_length"  => exif[:focal_length],
+      "exposure_time" => exif[:exposure_time] }
   end
 end
 ```
@@ -82,9 +78,9 @@ uploaded_file.metadata #=>
 # {
 #   ...
 #   "date_time" => "2019:07:20 16:16:08",
-#   "flash" => 16,
-#   "focal_length" => 26/1,
-#   "exposure_time" => 1/500,
+#   "flash" => "Off, Did not fire",
+#   "focal_length" => "26.0 mm",
+#   "exposure_time" => (1/500),
 # }
 ```
 
@@ -99,7 +95,7 @@ end
 ```
 ```rb
 uploaded_file.date_time #=> "2019:07:20 16:16:08"
-uploaded_file.flash     #=> 16
+uploaded_file.flash     #=> "Off, Did not fire"
 ```
 
 ### Ensuring file
