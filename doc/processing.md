@@ -27,7 +27,7 @@ require "image_processing/mini_magick"
 thumbnail = ImageProcessing::MiniMagick
   .source(image)              # input file
   .resize_to_limit(600, 400)  # resize macro
-  .colorspace("grayscale")    # custom operation
+  .colorspace("gray")         # custom operation
   .convert("jpeg")            # output type
   .saver(quality: 90)         # output options
   .call                       # run the pipeline
@@ -107,7 +107,7 @@ Attacher.derivatives do |original|
 
   if record.is_a?(Photo)
     result[:jpg]  = magick.convert!("jpeg")
-    result[:gray] = magick.colorspace!("grayscale")
+    result[:gray] = magick.colorspace!("gray")
   end
 
   if file.mime_type == "image/svg+xml"
