@@ -159,6 +159,15 @@ describe Shrine::Storage::FileSystem do
         assert_equal "file", @storage.open("foo").read
         assert_equal "file", @storage.open("bar").read
       end
+
+      it "copies unlinked tempfiles" do
+        file = tempfile("file")
+        file.unlink
+
+        @storage.upload(file, "foo", move: true)
+
+        assert_equal "file", @storage.open("foo").read
+      end
     end
 
     it "ignores extra options" do

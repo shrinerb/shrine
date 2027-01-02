@@ -166,9 +166,9 @@ class Shrine
       end
 
       # Returns true if the file is a `File` or a UploadedFile uploaded by the
-      # FileSystem storage.
+      # FileSystem storage. Unlinked tempfiles don't have a path to move.
       def movable?(io)
-        io.respond_to?(:path) ||
+        (io.respond_to?(:path) && io.path) ||
           (io.is_a?(UploadedFile) && io.storage.is_a?(Storage::FileSystem))
       end
 
