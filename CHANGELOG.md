@@ -2,6 +2,10 @@
 
 * `upload_options` – Fix `NoMethodError` when a block returns `nil` and `:upload_options` is also passed to the uploader (@janko)
 
+* `data_uri` – Accept data URIs with the scheme, media type or `;base64` marker in any letter case, and downcase the media type (@baimocn)
+
+* `determine_mime_type` – Fix `TypeError` for unlinked tempfiles with `:mime_types` and `:mini_mime` analyzers, and `:marcel` with `:filename_fallback` (@yuuki4135)
+
 ## 3.12.2 (2027-01-01)
 
 * `derivation_endpoint` – Strip only the last file extension from the source id in the default upload location, so that with `upload: true` source files such as `john.doe/avatar.jpg` and `john.smith/avatar.jpg` don't share derivatives ([GHSA-9qxw-m972-p726](https://github.com/shrinerb/shrine/security/advisories/GHSA-9qxw-m972-p726)) (@janko)
