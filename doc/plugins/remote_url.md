@@ -201,13 +201,13 @@ following payload:
 | Key                 | Description                            |
 | :--                 | :----                                  |
 | `:remote_url`       | The remote URL string                  |
-| `:download_options` | Any download options passed in         |
+| `:download_options` | Options passed to the downloader       |
 | `:uploader`         | The uploader class that sent the event |
 
 A default log subscriber is added as well which logs these events:
 
 ```
-Remote URL (1550ms) – {remote_url: "https://example.com/image.jpg", download_options: {}, uploader: Shrine}
+Remote URL (1550ms) – {remote_url: "https://example.com/image.jpg", download_options: {max_size: 20971520, allow_private: false}, uploader: Shrine}
 ```
 
 You can also use your own log subscriber:
@@ -218,7 +218,7 @@ plugin :remote_url, log_subscriber: -> (event) {
 }
 ```
 ```
-{"name":"remote_url","duration":5,"remote_url":"https://example.com/image.jpg","download_options":{},"uploader":"Shrine"}
+{"name":"remote_url","duration":5,"remote_url":"https://example.com/image.jpg","download_options":{"max_size":20971520,"allow_private":false},"uploader":"Shrine"}
 ```
 
 Or disable logging altogether:
