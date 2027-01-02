@@ -12,7 +12,6 @@ title: Extensions
 | [shrine-fog](https://github.com/shrinerb/shrine-fog)                                  | Storage using [Fog](https://github.com/fog/fog)                                                   |
 | [shrine-ftp](https://github.com/ProjectResound/shrine-ftp)                            | Storage using an FTP server                                                                       |
 | [shrine-google_cloud_storage](https://github.com/renchap/shrine-google_cloud_storage) | Storage using [Google Cloud Storage](https://cloud.google.com/storage)                            |
-| [shrine-gridfs](https://github.com/shrinerb/shrine-gridfs)                            | Storage using [Mongo GridFS](https://www.mongodb.com/docs/manual/core/gridfs/)                    |
 | [shrine-sql](https://github.com/shrinerb/shrine-sql)                                  | Storage using an SQL database                                                                     |
 | [shrine-uploadcare](https://github.com/shrinerb/shrine-uploadcare)                    | Storage using [Uploadcare](https://uploadcare.com)                                                |
 | [shrine-url](https://github.com/shrinerb/shrine-url)                                  | Storage for handling remote URLs                                                                  |
@@ -26,7 +25,6 @@ title: Extensions
 | [administrate-field-shrine](https://github.com/catsky/administrate-field-shrine)            | Plugin for [Administrate](https://github.com/thoughtbot/administrate)  |
 | [shrine-blurhash](https://github.com/renchap/shrine-blurhash)                               | Plugin for computing [Blurhash](https://blurha.sh/) on images          |
 | [shrine-cloudimage](https://github.com/janklimo/shrine-cloudimage)                          | Plugin for [Cloudimage](https://www.cloudimage.io/)                    |
-| [shrine-color](https://github.com/jnylen/shrine-color)                                      | Plugin for finding dominant color in an image                          |
 | [shrine-imgix](https://github.com/shrinerb/shrine-imgix)                                    | Plugin for [Imgix](https://www.imgix.com/)                             |
 | [shrine-transloadit](https://github.com/shrinerb/shrine-transloadit)                        | Plugin for [Transloadit](https://transloadit.com/)                     |
 | [shrine-aws-lambda](https://github.com/texpert/shrine-aws-lambda)                           | Plugin for [AWS Lambda](https://aws.amazon.com/lambda/)                |
