@@ -14,6 +14,8 @@
 
 * Add `logger` as a dependency, fixing `LoadError` on Ruby 4.0+ when it isn't in the bundle (@janko)
 
+* `determine_mime_type` – Deprecate the `:filemagic` analyzer, as the ruby-filemagic gem is unmaintained and doesn't compile on Ruby 4.1+ (@janko)
+
 * `file_system` – Fix `TypeError` when uploading an unlinked tempfile with `move: true`, by copying its content instead (@janko)
 
 ## 3.12.2 (2027-01-01)

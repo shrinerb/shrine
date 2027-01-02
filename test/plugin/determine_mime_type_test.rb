@@ -10,6 +10,15 @@ describe Shrine::Plugins::DetermineMimeType do
     @shrine = @uploader.class
   end
 
+  describe ":filemagic analyzer" do
+    it "is deprecated" do
+      Shrine.expects(:deprecation).with(regexp_matches(/:filemagic analyzer .* is deprecated/))
+      assert_raises(LoadError) do # ruby-filemagic gem isn't in the bundle
+        @shrine.mime_type_analyzers[:filemagic].call(fakeio("content"))
+      end
+    end
+  end
+
   describe ":file analyzer" do
     before do
       @shrine.plugin :determine_mime_type, analyzer: :file

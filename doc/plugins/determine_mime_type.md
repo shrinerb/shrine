@@ -25,7 +25,7 @@ The following analyzers are accepted:
 | :-------------- | :---------------------------------------------------------------------------------------------------------------------------------- |
 | `:file`         | (**Default**). Uses the [file] utility to determine the MIME type from file contents.                                               |
 | `:fastimage`    | Uses the [fastimage] gem to determine the MIME type from file contents. Only recognizes images.                                     |
-| `:filemagic`    | Uses the [ruby-filemagic] gem to determine the MIME type from file contents, using a similar MIME database as the `file` utility. The gem is unmaintained and doesn't compile on Ruby 4.1 or later. |
+| `:filemagic`    | (**Deprecated**, will be removed in Shrine 4). Uses the [ruby-filemagic] gem to determine the MIME type from file contents, using a similar MIME database as the `file` utility. The gem is unmaintained and doesn't compile on Ruby 4.1 or later. |
 | `:mimemagic`    | Uses the [mimemagic] gem to determine the MIME type from file contents.                                                             |
 | `:marcel`       | Uses the [marcel] gem to determine the MIME type from file contents.                                                                |
 | `:mime_types`   | Uses the [mime-types] gem to determine the MIME type from the file extension.                                                       |

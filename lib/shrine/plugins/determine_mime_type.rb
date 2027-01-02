@@ -130,6 +130,8 @@ class Shrine
         end
 
         def extract_with_filemagic(io, options)
+          Shrine.deprecation("The :filemagic analyzer in determine_mime_type plugin is deprecated and will be removed in Shrine 4, because the ruby-filemagic gem is unmaintained. Use a different analyzer instead, such as :file or :marcel.")
+
           require "filemagic"
 
           return nil if io.eof? # FileMagic returns "application/x-empty" for empty files
