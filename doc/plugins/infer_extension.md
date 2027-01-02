@@ -11,10 +11,10 @@ extension might not be known.
 plugin :infer_extension
 ```
 
-By default an extension will only be inferred if needed to supply an otherwise
-missing extension. But option `force: true` will normalize even an already
-present extension to the extension inferred from MIME type. This could be used
-to fix incorrect or malicious extensions on user-submitted files.
+By default an extension will only be inferred when it's missing. With `force:
+true`, existing extensions will also be replaced with the one inferred from MIME
+type, which can be used to fix incorrect or malicious extensions on
+user-submitted files.
 
 ```rb
 plugin :infer_extension, force: true
@@ -69,7 +69,7 @@ plugin :instrumentation
 plugin :infer_extension
 ```
 
-Inferring extension will trigger a `extension.shrine` event with the following
+Inferring extension will trigger an `extension.shrine` event with the following
 payload:
 
 | Key          | Description                            |
@@ -80,7 +80,7 @@ payload:
 A default log subscriber is added as well which logs these events:
 
 ```
-Extension (5ms) – {:mime_type=>"image/jpeg", :uploader=>Shrine}
+Extension (5ms) – {mime_type: "image/jpeg", uploader: Shrine}
 ```
 
 You can also use your own log subscriber:

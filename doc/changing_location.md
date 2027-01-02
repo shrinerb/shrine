@@ -24,19 +24,16 @@ end
 
 ## 1. Update the location generation
 
-Since Shrine generates the location only once during upload, it is safe to change
-the `Shrine#generate_location` method. All the existing files will still continue
-to work with the previously stored urls because the files have not been migrated.
+Since Shrine generates the location only once during upload, it is safe to
+change the `Shrine#generate_location` method. Existing files will continue to
+work, because their location is stored in the attachment data.
 
 ```rb
 class ImageUploader < Shrine
-  def generate_location(io, **options)
-    # change location generation, eg....
-    [
-      options[:record] && options[:record].class.name.underscore,
-      option[:record] && options[:record].id,
-      super
-    ].compact.join("/")
+  def generate_location(io, record: nil, **)
+    return super unless record
+
+    [record.class.name.underscore, record.id, super].join("/")
   end
 end
 ```
@@ -44,12 +41,9 @@ end
 We can now deploy this change to production so new file uploads will be stored in
 the new location.
 
-As seen above, we can call `super` to get the include the default location, which uses ruby
-`SecureRandom.hex` to have a unique immutable storage location. While it isn't
-strictly required to have a unique immutable storage location, it makes many
-things work smoother when different content will get a different storage location,
-and is recommended. One approach is using fixed directory/prefix as above.
-
+Calling `super` returns the default location, which is randomly generated. It's
+recommended to always have a random component in the location, so that different
+content never ends up on the same location.
 
 ## 2. Move existing files
 
@@ -80,8 +74,6 @@ Photo.find_each do |photo|
 end
 ```
 
-Now all your existing attachments should be happily living on new locations.
-
 ### Backgrounding
 
 For faster migration, we can also delay moving files into a background job:
@@ -96,7 +88,7 @@ Photo.find_each do |photo|
     attacher.class.name,
     attacher.record.class.name,
     attacher.record.id,
-    attacher.name,
+    attacher.name.to_s,
     attacher.file_data,
   )
 end

@@ -3,24 +3,22 @@ id: securing-uploads
 title: Securing Uploads
 ---
 
-Shrine does a lot to make your file uploads secure, but there are still a lot
-of security measures that could be added by the user on the application's side.
-This guide will try to cover some well-known security issues, ranging from the
-obvious ones to not-so-obvious ones, and try to provide solutions.
+This guide covers security measures that you should consider adding on the
+application's side when accepting file uploads.
 
 ## Validate file type
 
-Almost always you will be accepting certain types of files, and it's a good
-idea to create a whitelist (or a blacklist) of extensions and MIME types.
+It's a good idea to restrict uploads to a list of allowed extensions and MIME
+types.
 
-By default Shrine stores the MIME type derived from the extension, which means
-it's not guaranteed to hold the actual MIME type of the the file. However, you
-can load the `determine_mime_type` plugin to determine MIME type from magic
-file headers.
+By default, Shrine stores the MIME type from the `Content-Type` header of the
+upload request, which isn't guaranteed to hold the actual MIME type of the file.
+You can load the [`determine_mime_type`][determine_mime_type] plugin to have it
+determined from file content instead.
 
 ```rb
 # Gemfile
-gem "marcel", "~> 0.3"
+gem "marcel", "~> 2.0"
 ```
 ```rb
 class MyUploader < Shrine
@@ -36,11 +34,9 @@ end
 
 ## Limit filesize
 
-It's a good idea to generally limit the filesize of uploaded files, so that
-attackers cannot easily flood your storage. There are various layers at which
-you can apply filesize limits, depending on how you're accepting uploads. For
-starters you can add a filesize validation to prevent large files from being
-uploaded to `:store`:
+It's a good idea to limit the size of uploaded files, so that attackers cannot
+easily flood your storage. For starters you can add a filesize validation to
+prevent large files from being uploaded to permanent storage:
 
 ```rb
 class MyUploader < Shrine
@@ -52,9 +48,8 @@ class MyUploader < Shrine
 end
 ```
 
-In the following sections we talk about various strategies to prevent files
-from being uploaded to Shrine's temporary storage and the system's temporary
-directory.
+The following sections cover preventing large files from reaching temporary
+storage and the system's temporary directory.
 
 ### Limiting filesize in direct uploads
 
@@ -70,21 +65,20 @@ If you're doing direct uploads to Amazon S3 using the `presign_endpoint`
 plugin, you can pass in the `:content_length_range` presign option:
 
 ```rb
-plugin :presign_endpoint, presign_options: -> (request) do
-  { content_length_range: 0..100*1024*1024 }
-end
+plugin :presign_endpoint, presign_options: -> (request) {
+  { content_length_range: 0..(100*1024*1024) }
+}
 ```
 
 ### Limiting filesize at application level
 
-If your application is accepting file uploads, it's good practice to limit the
-maximum allowed `Content-Length` before calling `params` for the first time,
-to avoid Rack parsing the multipart request parameters and creating a Tempfile
-for uploads that are obviously attempts of attacks.
+If files are uploaded through your app, you can limit the maximum allowed
+`Content-Length` before calling `params` for the first time, to avoid Rack
+parsing the request body and creating a Tempfile for uploads that are too large.
 
 ```rb
-if request.content_length >= 100*1024*1024 # 100MB
-  response.status = 413 # Request Entity Too Large
+if request.content_length.to_i >= 100*1024*1024 # 100MB
+  response.status = 413 # Content Too Large
   response.body = "The uploaded file was too large (maximum is 100MB)"
   request.halt
 end
@@ -93,8 +87,8 @@ request.params # Rack parses the multipart request params
 ```
 
 Alternatively you can allow uploads of any size to temporary Shrine storage,
-but tell Shrine to immediately delete the file if it failed validations by
-loading the `remove_invalid` plugin.
+but have Shrine immediately delete files that failed validation by loading the
+[`remove_invalid`][remove_invalid] plugin.
 
 ```rb
 plugin :remove_invalid
@@ -103,12 +97,12 @@ plugin :remove_invalid
 ### Failsafe filesize limiting
 
 If you want to make sure that no large files ever get to your storages, and you
-don't really care about the error message, you can override `Shrine#upload`:
+don't care about the error message, you can override `Shrine#upload`:
 
 ```rb
 class MyUploader < Shrine
   def upload(io, **options)
-    fail FileTooLarge if io.size >= 100*1024*1024
+    fail FileTooLarge if io.respond_to?(:size) && io.size >= 100*1024*1024
 
     super
   end
@@ -117,14 +111,9 @@ end
 
 ## Limit image dimensions
 
-It's possible to create so-called [image bombs], which are images that have a
-small filesize but very large dimensions. These are dangerous if you're doing
-image processing, since processing them can take a lot of time and memory. This
-makes it trivial to DoS the application which doesn't have any protection
-against them.
-
-So, in addition to validating filesize, we should also validate image
-dimensions:
+Images can have a small filesize but very large dimensions (so-called "image
+bombs"), and processing them can take a lot of time and memory. So, if you're
+processing images, you should validate image dimensions as well:
 
 ```rb
 # Gemfile
@@ -150,6 +139,7 @@ processing:
 
 ```rb
 class ImageUploader < Shrine
+  plugin :store_dimensions
   # ...
   Attacher.derivatives do |original|
     width, height = Shrine.dimensions(original)
@@ -163,18 +153,16 @@ end
 
 ## Prevent metadata tampering
 
-When cached file is retained on validation errors or it was direct uploaded,
-the uploaded file representation is assigned to the attacher. This also
-includes any file metadata. By default Shrine won't attempt to re-extract
-metadata, because for remote storages that requires an additional HTTP request,
-which might not be feasible depending on the application requirements.
+When a cached file is retained on validation errors, or was directly uploaded,
+its data gets assigned to the attachment attribute, including any metadata. By
+default Shrine won't re-extract this metadata, because for remote storages that
+requires additional HTTP requests.
 
-However, this means that the attacker can directly upload a malicious file
-(because direct uploads aren't validated), and then modify the metadata hash so
-that it passes Shrine validations, before submitting the cached file to your
-app. To guard yourself from such attacks, you can load the
-`restore_cached_data` plugin, which will automatically re-extract metadata from
-cached files on assignment and override the received metadata.
+This means that an attacker can directly upload a malicious file, and then
+modify the metadata hash to pass validation before submitting it to your app. To
+guard against this, you can load the
+[`restore_cached_data`][restore_cached_data] plugin, which will re-extract
+metadata from cached files on assignment.
 
 ```rb
 Shrine.plugin :restore_cached_data
@@ -182,13 +170,12 @@ Shrine.plugin :restore_cached_data
 
 ## Limit number of files
 
-When doing direct uploads, it's a good idea to apply some kind of throttling to
-the endpoint, to ensure the attacker cannot upload an unlimited number files,
-because even with a filesize limit it would allow flooding the storage. A good
-library for throttling requests is [rack-attack].
+When doing direct uploads, it's a good idea to throttle requests to the
+endpoint (e.g. with [rack-attack]), because even with a filesize limit an
+attacker could flood the storage with an unlimited number of files.
 
-Also, it's generally a good idea to limit the *minimum* filesize as well as
-maximum, to prevent uploading large amounts of small files:
+You can also limit the *minimum* filesize, to prevent uploading large amounts of
+small files:
 
 ```rb
 class MyUploader < Shrine
@@ -203,9 +190,10 @@ end
 
 ## References
 
-* [Nvisium: Secure File Uploads](https://nvisium.com/blog/2015/10/13/secure-file-uploads/)
-* [OWASP: Unrestricted File Upload](https://www.owasp.org/index.php/Unrestricted_File_Upload)
-* [AppSec: 8 Basic Rules to Implement Secure File Uploads](https://software-security.sans.org/blog/2009/12/28/8-basic-rules-to-implement-secure-file-uploads/)
+* [OWASP: File Upload Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)
+* [OWASP: Unrestricted File Upload](https://community.owasp.org/vulnerabilities/Unrestricted_File_Upload)
 
-[image bombs]: https://www.bamsoftware.com/hacks/deflate.html
-[rack-attack]: https://github.com/kickstarter/rack-attack
+[determine_mime_type]: https://shrinerb.com/docs/plugins/determine_mime_type
+[remove_invalid]: https://shrinerb.com/docs/plugins/remove_invalid
+[restore_cached_data]: https://shrinerb.com/docs/plugins/restore_cached_data
+[rack-attack]: https://github.com/rack/rack-attack

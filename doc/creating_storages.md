@@ -3,9 +3,9 @@ id: creating-storages
 title: Writing a Storage
 ---
 
-Shrine ships with the FileSystem and S3 storages, but it's also easy to create
-your own. A storage is a class which needs to implement `#upload`, `#url`,
-`#open`, `#exists?`, and `#delete` methods.
+Shrine ships with FileSystem, S3 and Memory storages, but you can also create
+your own. A storage is a class which needs to implement `#upload`, `#open`,
+`#url`, `#exists?`, and `#delete` methods.
 
 ```rb
 class Shrine
@@ -41,8 +41,8 @@ The `#upload` storage method is called by `Shrine#upload`, it accepts an IO
 object (`io`) and upload location (`id`) and is expected to upload the IO
 content to the specified location. It's also given `:shrine_metadata` that was
 extracted from the IO, which can be used for specifying request headers on
-upload. The storage can also support custom upload options (which can be
-utilized with the `upload_options` plugin).
+upload. The storage can also support custom upload options (which users can set
+with the [`upload_options`][upload_options] plugin).
 
 ```rb
 class MyStorage
@@ -54,22 +54,10 @@ class MyStorage
 end
 ```
 
-Unless you're already using a Ruby SDK, it's recommended to use [HTTP.rb] for
-uploading. It accepts any IO object that implements `IO#read` (not just file
-objects), and it streams the request body directly to the TCP socket, both for
-raw and multipart uploads, making it suitable for large uploads.
-
-```rb
-require "http"
-
-# streaming raw upload
-HTTP.post("http://example.com/upload", body: io)
-# streaming multipart upload
-HTTP.post("http://example.com/upload", form: { file: HTTP::FormData::File.new(io) })
-```
-
-It's good practice to test the storage with a [fake IO] object which responds
-only to required methods, as not all received IO objects will be file objects.
+Received IO objects won't always be file objects, they're only guaranteed to
+respond to `#read`, `#rewind`, `#eof?` and `#close`. So, if you're uploading over
+HTTP, make sure that your HTTP client supports streaming arbitrary IO objects
+(e.g. [HTTP.rb]), and test the storage with a [fake IO] object.
 
 If your storage doesn't control which id the uploaded file will have, you
 can modify the `id` variable before returning:
@@ -96,9 +84,8 @@ end
 
 The `#open` storage method is called by various `Shrine::UploadedFile` methods
 that retrieve uploaded file content. It accepts the file location and is
-expected to return an IO-like object (that implements `#read`, `#size`,
-`#rewind`, `#eof?`, and `#close`) that represents the uploaded file.
-
+expected to return an IO-like object (that implements `#read`, `#rewind`,
+`#eof?`, `#close`, and ideally `#size`) that represents the uploaded file.
 
 ```rb
 class MyStorage
@@ -117,15 +104,12 @@ a small portion of the file will be downloaded.
 It's recommended to use the [Down] gem for this. If the storage exposes its
 files over HTTP, you can use `Down.open`, otherwise if it's possible to stream
 chunks of content from the storage, that can be wrapped in a `Down::ChunkedIO`.
-It's recommended to use the [`Down::Http`] backend, as the [HTTP.rb] gem
-allocates an order of magnitude less memory when reading the response body
-compared to `Net::HTTP`.
 
 The storage can support additional options to customize how the file will be
 opened, `Shrine::UploadedFile#open` and `Shrine::UploadedFile#download` will
 forward any given options to `#open`.
 
-When file is not found, `Shrine::FileNotFound` exception should be raised.
+When the file is not found, a `Shrine::FileNotFound` exception should be raised.
 
 ## Url
 
@@ -146,8 +130,9 @@ end
 
 If the storage does not have uploaded files accessible via HTTP, the `#url`
 method should return `nil`. Note that in this case users can use the
-`download_endpoint` or `rack_response` plugins to create a downloadable link,
-which are implemented in terms of `#open`.
+[`download_endpoint`][download_endpoint] or [`rack_response`][rack_response]
+plugins to create a downloadable link, which are implemented in terms of
+`#open`.
 
 ## Exists
 
@@ -180,18 +165,17 @@ class MyStorage
 end
 ```
 
-For convenience of use, this method should not raise an exception if the file
-doesn't exist.
+This method should not raise an exception if the file doesn't exist.
 
 ## Presign
 
 If the storage service supports direct uploads, and requires fetching
 additional information from the server, you can implement a `#presign` method,
-which will be called by the `presign_endpoint` plugin. The `#presign` method
+which will be called by the [`presign_endpoint`][presign_endpoint] plugin. It
 should return a Hash with the following keys:
 
 * `:method` – HTTP verb that should be used
-* `:url` – URL to which the file should be uploaded to
+* `:url` – URL to which the file should be uploaded
 * `:fields` – Hash of request parameters that should be used for the upload (optional)
 * `:headers` – Hash of request headers that should be used for the upload (optional)
 
@@ -211,20 +195,17 @@ generated, those can be forwarded via the `:presign_options` option on the
 
 ## Delete Prefixed and Clear
 
-There are two methods that are not currently used by shrine, but which it's good
-for storages to provide to allow client code to delete files from storage. If
-storages provide these conventional methods, then clients can delete files using
-consistent API for any storage.
+The following methods aren't called by Shrine itself, but it's good for storages
+to provide them, so that users can delete files using a consistent API:
 
-`#clear!` deletes all files from storage, and `#delete_prefixed` will delete all
-files in a given directory/prefix/path. While not strictly required for shrine storage
-service functionality, storages should usually implement if possible.
+* `#delete_prefixed` – deletes all files in a given directory/prefix
+* `#clear!` – deletes all files from the storage
 
 ```rb
 class MyStorage
   # ...
-  def delete_prefixed(prefix_path)
-    # deletes all files under the supplied argument prefix
+  def delete_prefixed(delete_prefix)
+    # deletes all files under the given prefix
   end
 
   def clear!
@@ -270,21 +251,23 @@ to be an actual image), you can pass in a lambda which returns the IO when
 called:
 
 ```rb
-linter.call(->{File.open("test/fixtures/image.jpg")})
+linter.call(-> { File.open("test/fixtures/image.jpg") })
 ```
 
-If you don't want errors to be raised but rather only warnings, you can
-pass `action: :warn` when initializing
+If you want warnings to be printed instead of errors being raised, you can pass
+`action: :warn` when initializing:
 
 ```rb
 linter = Shrine::Storage::Linter.new(storage, action: :warn)
 ```
 
-Note that using the linter doesn't mean that you shouldn't write any manual
-tests for your storage. There will likely be some edge cases that won't be
-tested by the linter.
+Note that the linter doesn't cover edge cases specific to your storage, so you
+should still write your own tests.
 
 [HTTP.rb]: https://github.com/httprb/http
 [fake IO]: https://github.com/shrinerb/shrine/blob/master/test/support/fakeio.rb
 [Down]: https://github.com/janko/down
-[`Down::Http`]: https://github.com/janko/down#httprb
+[upload_options]: https://shrinerb.com/docs/plugins/upload_options
+[download_endpoint]: https://shrinerb.com/docs/plugins/download_endpoint
+[rack_response]: https://shrinerb.com/docs/plugins/rack_response
+[presign_endpoint]: https://shrinerb.com/docs/plugins/presign_endpoint

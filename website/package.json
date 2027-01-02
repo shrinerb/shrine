@@ -20,6 +20,7 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "rehype-pretty-code": "^0.14.4",
+    "remark-github-admonitions-to-directives": "^2.1.0",
     "shiki": "^1.29.2"
   },
   "engines": {

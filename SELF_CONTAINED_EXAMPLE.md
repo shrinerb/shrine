@@ -6,7 +6,7 @@ It is very difficult to debug a problem without a simple example.
 
 You can [clone this repository](https://github.com/benkoshy/debugging-shrine-example) here with everything set up, to make this as easy as possible to debug.
 
-But if you wish to set things up manually, please follow the guide lines below.
+But if you wish to set things up manually, please follow the guidelines below.
 
 ## Option 2: Manually set up the self-contained Example:
 
@@ -146,15 +146,4 @@ If you would like to debug or step through Shrine's code using the above templat
 
 7. You can add debugger statement anywhere in your template file or Shrine code.
 
-8. Run `ruby template_name.rb`. 
-
-[Github Discussions]: https://github.com/shrinerb/shrine/discussions
-[forum]: https://discourse.shrinerb.com
-[Shrine code of conduct]: https://github.com/shrinerb/shrine/blob/master/CODE_OF_CONDUCT.md
-[libmagic]: https://github.com/threatstack/libmagic
-[libvips]: https://github.com/libvips/libvips/wiki
-[SQLite]: https://www.sqlite.org
-[Design of Shrine]: /doc/design.md#readme
-[Creating a New Plugin]: /doc/creating_plugins.md#readme
-[Plugin system of Sequel and Roda]: https://janko.io/the-plugin-system-of-sequel-and-roda/
-[Notes on study of shrine implementation]: https://bibwild.wordpress.com/2018/09/12/notes-on-study-of-shrine-implementation/
+8. Run `ruby template_name.rb`.

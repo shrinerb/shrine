@@ -5,45 +5,34 @@ title: Testing with Shrine
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-The goal of this guide is to provide some useful tips for testing file
-attachments implemented with Shrine in your application.
+This guide provides some useful tips for testing file attachments in your
+application.
 
 ## Callbacks
 
-When you first try to test file attachments, you might experience that files
-are not being promoted to permanent storage. This is because your tests are
-likely setup to be wrapped inside database transactions, and that doesn't work
-with Shrine callbacks.
-
-Specifically, Shrine uses "after commit" callbacks for promoting and deleting
-attached files. This means that if your tests are wrapped inside transactions,
-those Shrine actions will happen only after those transactions commit, which
-happens only after the test has already finished.
+Shrine promotes and deletes attached files in "after commit" callbacks. If your
+tests are wrapped inside a database transaction that's rolled back at the end,
+those callbacks might never get called, in which case files won't be promoted to
+permanent storage:
 
 ```rb
-# Promoting will happen only after the test transaction commits
 it "can attach images" do
   photo = Photo.create(image: file)
   photo.image.storage_key #=> :cache (we expected it to be promoted to permanent storage)
 end
 ```
 
-For file attachments to properly work, you'll need to disable transactions for
-those tests. For Rails apps you can tell Rails not to use transactions, and
-instead use libraries like [DatabaseCleaner] which allow you to use table
-truncation or deletion strategies instead of transactions.
-
-```rb
-RSpec.configure do |config|
-  config.use_transactional_fixtures = false
-end
-```
+This doesn't affect Rails' built-in transactional tests
+(`use_transactional_tests`), as there Active Record still triggers commit
+callbacks. But if you're using Sequel, or the transaction strategy of
+[DatabaseCleaner], you'll need to use truncation or deletion for these tests
+instead.
 
 ## Storage
 
-If you're using FileSystem storage and your tests run in a single process,
-you can switch to `Shrine::Storage::Memory`, which is both faster and doesn't
-require you to clean up anything between tests.
+If your tests run in a single process, you can switch to
+[`Shrine::Storage::Memory`][memory], which is fast and doesn't require you to
+clean up any files between tests.
 
 ```rb
 require "shrine/storage/memory"
@@ -54,58 +43,38 @@ Shrine.storages = {
 }
 ```
 
-If you're using AWS S3 storage, you can use [MinIO] (explained below) instead
-of S3, both in test and development environment. Alternatively, you can [stub
-aws-sdk-s3 requests][aws-sdk-ruby stubs] in tests.
+If you're using AWS S3 storage and want to keep S3 functionality such as direct
+uploads, you can run an S3-compatible server locally (explained below).
+Alternatively, you can [stub aws-sdk-s3 requests][aws-sdk-ruby stubs].
 
 ### MinIO
 
-[MinIO] is an open source object storage server with AWS S3 compatible API which
-you can run locally. The advantage of using MinIO for your development and test
-environments is that all AWS S3 functionality should still continue to work,
-including direct uploads, so you don't need to update your code.
+In test and development environments you can use [MinIO], or any other server
+with an S3-compatible API, in place of AWS S3. (Note that the open source version
+of MinIO is no longer maintained.)
 
-If you're on a Mac you can install it with Homebrew:
-
-```
-$ brew install minio/stable/minio
-```
-
-Afterwards you can start the MinIO server and give it a directory where it will
-store the data:
-
-```
-$ minio server data/
-```
-
-This command will print out the credentials for the running MinIO server, as
-well as a link to the MinIO web interface. Follow that link and create a new
-bucket. Once you've done that, you can configure `Shrine::Storage::S3` to use
-your MinIO server:
+Once you've started the server and created a bucket, configure
+`Shrine::Storage::S3` to use it:
 
 ```rb
 Shrine::Storage::S3.new(
-  access_key_id:     "<MINIO_ACCESS_KEY>", # "AccessKey" value
-  secret_access_key: "<MINIO_SECRET_KEY>", # "SecretKey" value
-  endpoint:          "<MINIO_ENDPOINT>",   # "Endpoint"  value
-  bucket:            "<MINIO_BUCKET>",     # name of the bucket you created
+  access_key_id:     "<ACCESS KEY>",
+  secret_access_key: "<SECRET KEY>",
+  endpoint:          "http://localhost:9000", # URL of the server
+  bucket:            "<BUCKET>",
   region:            "us-east-1",
   force_path_style:  true,
 )
 ```
 
-The `:endpoint` option will make aws-sdk-s3 point all URLs to your MinIO server
-(instead of `s3.amazonaws.com`), and `:force_path_style` tells it not to use
-subdomains when generating URLs.
+The `:endpoint` option will make aws-sdk-s3 point all URLs to your server, and
+`:force_path_style` tells it not to use subdomains for buckets.
 
 ## Test data
 
-We want to keep our tests fast, so when we're setting up files for tests, we
-want to avoid expensive operations such as file processing and metadata
-extraction.
-
-We can create a helper method that will create attached file data for us, and
-use that with our factories/fixtures.
+To keep tests fast, it's good to avoid file processing and metadata extraction
+when setting up test records. You can create a helper method that generates
+attached file data, and use that with your factories/fixtures.
 
 ```rb
 module TestData
@@ -155,7 +124,7 @@ end
 
 ```erb
 photo:
-  image_data: <%= TestData.image_data %>
+  image_data: '<%= TestData.image_data %>'
 ```
 
 </TabItem>
@@ -163,7 +132,7 @@ photo:
 
 ## Unit tests
 
-For testing attachment in your unit tests, you can assign plain `File` objects:
+In unit tests you can assign plain `File` objects:
 
 ```rb
 RSpec.describe ImageUploader do
@@ -189,14 +158,13 @@ end
 
 ## Acceptance tests
 
-In acceptance tests you're testing your app end-to-end, and you likely want to
-also test file attachments here. Here are examples for some common use cases:
+Here is how you can submit files in acceptance tests:
 
 <Tabs>
 <TabItem value="capybara" label="Capybara">
 
 ```rb
-attach_file("#image-field", "test/files/image.jpg")
+attach_file("photo[image]", "test/files/image.jpg")
 ```
 
 </TabItem>
@@ -211,8 +179,8 @@ post "/photos", photo: {
 </TabItem>
 </Tabs>
 
-If you want to test requests with cached attachment data, you can do so as
-follows:
+If you want to test submitting already cached files (e.g. from direct uploads),
+you can upload the file to temporary storage and submit its data:
 
 ```rb
 cached_file = Shrine.upload(file, :cache)
@@ -223,8 +191,7 @@ post "/photos", photo: { image: cached_file.to_json }
 ## Background jobs
 
 If you're using background jobs with Shrine, you probably want to make them
-synchronous in tests. See your backgrounding library docs for how to make jobs
-synchronous.
+synchronous in tests.
 
 <Tabs>
 <TabItem value="activejob" label="Active Job">
@@ -237,6 +204,9 @@ ActiveJob::Base.queue_adapter = :inline
 <TabItem value="sidekiq" label="Sidekiq">
 
 ```rb
+Sidekiq.testing!(:inline)
+
+# on older Sidekiq versions
 require "sidekiq/testing"
 Sidekiq::Testing.inline!
 ```
@@ -261,36 +231,23 @@ temporarily overriding the processor:
 module TestMode
   module_function
 
-  def disable_processing(attacher, processor_name = :default)
-    attacher.class.instance_exec do
-      original_processor = derivatives_processor
-      derivatives_processor(processor_name) { Hash.new }
-      yield
-      derivatives_processor(processor_name, &original_processor)
-    end
+  def disable_processing(attacher_class, processor_name = :default)
+    original_processor = attacher_class.derivatives_processor(processor_name)
+    attacher_class.derivatives_processor(processor_name) { Hash.new }
+    yield
+  ensure
+    attacher_class.derivatives_processor(processor_name, &original_processor)
   end
 end
 ```
 ```rb
-TestMode.disable_processing(Photo.image_attacher) do
-  photo = Photo.new
-  photo.file = File.open("test/files/image.png", "rb")
-  photo.save
+TestMode.disable_processing(ImageUploader::Attacher) do
+  Photo.create(image: File.open("test/files/image.png", "rb"))
 end
 ```
 
-## Testing direct upload
-
-If you'd like to unit-test direct upload on the server side, you can
-emulate it by uploading a file to `cache` and then assigning it to the record.
-
-```rb
-cached_file = Shrine.upload(some_file, :cache)
-record.attachment = cached_file.to_json
-```
-
 [DatabaseCleaner]: https://github.com/DatabaseCleaner/database_cleaner
-[`#attach_file`]: http://www.rubydoc.info/github/jnicklas/capybara/master/Capybara/Node/Actions#attach_file-instance_method
-[aws-sdk-ruby stubs]: http://docs.aws.amazon.com/sdk-for-ruby/v3/api/Aws/ClientStubs.html
+[aws-sdk-ruby stubs]: https://docs.aws.amazon.com/sdk-for-ruby/v3/api/Aws/ClientStubs.html
 [MinIO]: https://min.io/
+[memory]: https://shrinerb.com/docs/storage/memory
 [derivatives]: https://shrinerb.com/docs/plugins/derivatives

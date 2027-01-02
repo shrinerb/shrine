@@ -147,7 +147,7 @@ attacher.promote
 record.save # you need to persist the changes
 ```
 
-If you want the concurrenct-safe promotion with persistence, use the new
+If you want concurrency-safe promotion with persistence, use the new
 `Attacher#atomic_promote` method.
 
 ```rb
@@ -170,7 +170,7 @@ The `backgrounding` plugin has been rewritten in Shrine 3.0 and has a new API.
 ```rb
 Shrine.plugin :backgrounding
 Shrine::Attacher.promote_block do
-  PromoteJob.perform_async(self.class.name, record.class.name, record.id, name, file_data)
+  PromoteJob.perform_async(self.class.name, record.class.name, record.id, name.to_s, file_data)
 end
 Shrine::Attacher.destroy_block do
   DestroyJob.perform_async(self.class.name, data)
@@ -530,22 +530,19 @@ end
 
 ### Overwriting original
 
-With the `derivatives` plugin, saving processed files separately from the
-original file, so the original file is automatically kept. This means it's not
-possible anymore to overwrite the original file as part of processing.
+The `derivatives` plugin saves processed files separately from the original
+file, so the original file is automatically kept. This means it's not possible
+anymore to overwrite the original file as part of processing.
 
-However, **it's highly recommended to always keep the original file**, even if
-you don't plan to use it. That way, if there is ever a need to reprocess
-derivatives, you have the original file to use as a base.
-
-That being said, if you still want to overwrite the original file, [this
-thread][overwriting original] has some tips.
+**It's highly recommended to always keep the original file**, even if you don't
+plan to use it. That way, if there is ever a need to reprocess derivatives, you
+have the original file to use as a base.
 
 ## Other
 
 ### Processing
 
-The `processing` plugin has been deprecated over the new
+The `processing` plugin has been deprecated in favour of the new
 [`derivatives`][derivatives] plugin. If you were previously replacing the
 original file:
 
@@ -673,14 +670,14 @@ photo.image = { "id" => "d7e54d6ef2.jpg", "storage" => "cache", "metadata" => { 
 
 ### Module Include
 
-The `module_include` plugin has been deprecated over overriding core classes
-directly. You can replace code like
+The `module_include` plugin has been deprecated in favour of overriding core
+classes directly. You can replace code like
 
 ```rb
 class MyUploader < Shrine
   plugin :module_include
 
-  file_methods do
+  file_module do
     def image?
       mime_type.start_with?("image")
     end
@@ -705,4 +702,3 @@ end
 [derivatives]: https://shrinerb.com/docs/plugins/derivatives
 [instrumentation]: https://shrinerb.com/docs/plugins/instrumentation
 [mirroring]: https://shrinerb.com/docs/plugins/mirroring
-[overwriting original]: https://discourse.shrinerb.com/t/keep-original-file-after-processing/50/4

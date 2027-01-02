@@ -25,6 +25,10 @@ module.exports = {
           sidebarPath: "sidebars.json",
           sidebarCollapsed: false,
           breadcrumbs: false,
+          // support GitHub alerts syntax (`> [!NOTE]`)
+          beforeDefaultRemarkPlugins: [
+            require("remark-github-admonitions-to-directives").default
+          ],
           rehypePlugins: [
             [require("rehype-pretty-code").default, { theme: "dracula-soft" }]
           ]

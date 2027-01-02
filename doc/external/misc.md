@@ -6,7 +6,6 @@ title: Miscellaneous
 
 | Demo                                                                                | Description                                      |
 | :---                                                                                | :----------                                      |
-| [Dropzone demo](https://github.com/codyeatworld/example-shrine-dropzone)            | Shows direct upload using [Dropzone.js]          |
 | [Hanami demo](https://github.com/katafrakt/hanami-shrine-example)                   | Shows file attachment in [Hanami]                |
 | [Crop demo](https://github.com/shrinerb/shrine-crop-example)                        | Shows image cropping using [Cropper.js]          |
 | [Rails demo](https://github.com/erikdahlstrand/shrine-rails-example)                | Shows direct upload in [Rails]                   |
@@ -21,12 +20,11 @@ title: Miscellaneous
 | :------                                 | :----------                                                             |
 | [CortexCMS](https://docs.cortexcms.org) | An open source, enterprise content management and distribution platform |
 
-[Dropzone.js]: https://www.dropzonejs.com/
-[Hanami]: https://hanamirb.org/
+[Hanami]: https://hanakai.org/hanami
 [Cropper.js]: https://github.com/fengyuanchen/cropperjs
 [Rails]: https://rubyonrails.org/
 [tus]: https://tus.io/
 [Roda]: https://roda.jeremyevans.net/
-[rom-rb]: https://rom-rb.org/
-[dry-rb]: https://dry-rb.org/
+[rom-rb]: https://hanakai.org/rom
+[dry-rb]: https://hanakai.org/dry
 [Transloadit]: https://transloadit.com/

@@ -2,7 +2,7 @@
 title: Model
 ---
 
-The [`model`][model] plugin provides integration for handling attachment on
+The [`model`][model] plugin provides integration for handling attachments on
 mutable structs. It is built on top of the [`entity`][entity] plugin.
 
 ```rb
@@ -105,7 +105,7 @@ photo.image_attacher.cache_key #=> :other_cache
 
 ### Entity
 
-If you still want to include `Shrine::Attachment` modules to immutable
+If you still want to include `Shrine::Attachment` modules into immutable
 entities, you can disable "model" behaviour by passing `model: false`:
 
 ```rb
@@ -158,7 +158,7 @@ attacher.attach(io)
 photo.image_data #=> '{"id":"...","storage":"...","metadata":{...}}'
 ```
 
-You can also load an entity into an existing attacher with
+You can also load a model into an existing attacher with
 `Attacher#load_model`.
 
 ```rb

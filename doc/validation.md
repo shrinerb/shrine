@@ -47,7 +47,8 @@ end
 ```
 
 Note that for secure MIME type validation it's recommended to also load
-`determine_mime_type` and `restore_cached_data` plugins.
+[`determine_mime_type`][determine_mime_type] and
+[`restore_cached_data`][restore_cached_data] plugins.
 
 See the [`validation_helpers`][validation_helpers] plugin documentation for
 more details.
@@ -64,6 +65,7 @@ gem "streamio-ffmpeg"
 require "streamio-ffmpeg"
 
 class VideoUploader < Shrine
+  plugin :validation
   plugin :add_metadata
 
   add_metadata :duration do |io|
@@ -102,7 +104,7 @@ end
 
 By default, an invalid file will remain assigned after validation failed, but
 you can have it automatically removed and deleted by loading the
-`remove_invalid` plugin.
+[`remove_invalid`][remove_invalid] plugin.
 
 ```rb
 Shrine.plugin :remove_invalid # remove and delete files that failed validation
@@ -110,3 +112,6 @@ Shrine.plugin :remove_invalid # remove and delete files that failed validation
 
 [validation]: https://shrinerb.com/docs/plugins/validation
 [validation_helpers]: https://shrinerb.com/docs/plugins/validation_helpers
+[determine_mime_type]: https://shrinerb.com/docs/plugins/determine_mime_type
+[restore_cached_data]: https://shrinerb.com/docs/plugins/restore_cached_data
+[remove_invalid]: https://shrinerb.com/docs/plugins/remove_invalid

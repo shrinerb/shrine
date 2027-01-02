@@ -3,13 +3,12 @@ title: Remove Invalid
 ---
 
 The [`remove_invalid`][remove_invalid] plugin automatically deletes and
-deassigns a new assigned file if it was invalid. If there was a previous file
+deassigns a newly assigned file if it was invalid. If there was a previous file
 attached, it will be assigned back.
 
 ```rb
 plugin :remove_invalid
 ```
-
 ```rb
 # without previous file
 photo.image        #=> nil

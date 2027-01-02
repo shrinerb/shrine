@@ -2,9 +2,9 @@
 title: Derivatives
 ---
 
-The [`derivatives`][derivatives] plugin allows storing processed files ("derivatives") alongside
-the main attached file. The processed file data will be saved together with the
-main attachment data in the same record attribute.
+The [`derivatives`][derivatives] plugin allows storing processed files
+("derivatives") alongside the main attached file. The processed file data will
+be saved together with the main attachment data in the same record attribute.
 
 ```rb
 Shrine.plugin :derivatives
@@ -57,7 +57,7 @@ main file:
 photo.image_data #=>
 # {
 #   "id": "path/to/original.jpg",
-#   "store": "store",
+#   "storage": "store",
 #   "metadata": { ... },
 #   "derivatives": {
 #     "small": { "id": "path/to/small.jpg", "storage": "store", "metadata": { ... } },
@@ -104,12 +104,12 @@ photo.image_derivatives #=> { thumbnail: { small: ..., medium: ..., large: ... }
 
 photo.image_derivatives.dig(:thumbnail, :small) #=> #<Shrine::UploadedFile ...>
 photo.image_derivatives(:thumbnail, :small)     #=> #<Shrine::UploadedFile ...>
-photo.image(:thumbnails, :small)                #=> #<Shrine::UploadedFile ...>
+photo.image(:thumbnail, :small)                 #=> #<Shrine::UploadedFile ...>
 ```
 
 ### Derivative URL
 
-You can retrieve the URL of a derivative URL with `#<name>_url`:
+You can retrieve the URL of a derivative with `#<name>_url`:
 
 ```rb
 photo.image_url(:small)  #=> "https://example.com/small.jpg"
@@ -170,7 +170,7 @@ attacher.create_derivatives(:thumbnails)
 attacher.get_derivatives #=> { ... }
 
 attacher.url(:large) #=> "https://..."
-attacher.get(:large) #=> "#<Shrine::UploadedFile>"
+attacher.get(:large) #=> #<Shrine::UploadedFile ...>
 ```
 
 ## Creating derivatives
@@ -380,7 +380,7 @@ attacher.process_derivatives(:my_processor, foo: "bar")
 ```
 ```rb
 Attacher.derivatives :my_processor do |original, **options|
-  options #=> { :foo => "bar" }
+  options #=> { foo: "bar" }
   # ...
 end
 ```
@@ -403,7 +403,7 @@ attacher.process_derivatives(:my_processor) # downloads attached file and passes
 If you want to use a different source file, you can pass it in to the process
 call. Typically you'd pass a local file on disk. If you pass a
 `Shrine::UploadedFile` object or another IO-like object, it will be
-automatically downloaded/copied to a local TempFile on disk.
+automatically downloaded/copied to a temporary file on disk.
 
 ```rb
 # named processor:
@@ -423,16 +423,17 @@ attacher.file.download do |original|
 end
 ```
 
-If a processor might not always need a local source file, you avoid a
+If a processor might not always need a local source file, you can avoid a
 potentially expensive download/copy by registering the processor with
 `download: false`, in which case the source file will be passed to the
 processor as is.
 
 ```rb
 Attacher.derivatives :my_processor, download: false do |source|
-  source #=> Could be File, Shrine::UploadedFile, or other IO-like object
+  source #=> File, Shrine::UploadedFile, or other IO-like object
+
   shrine_class.with_file(source) do |file|
-    # can force download/copy if necessary with `with_file`,
+    # force download/copy when necessary
   end
 end
 ```
@@ -480,10 +481,11 @@ For adding a single derivative, you can also use the singular
 attacher.add_derivative(:thumb, thumbnail_file)
 ```
 
-> Note that new derivatives will replace any existing derivatives living under
-the same key, but won't delete them. If this is your case, make sure to save a
-reference to the old derivatives before assigning new ones, and then delete
-them after persisting the change.
+> [!NOTE]
+> New derivatives will replace any existing derivatives living under the same
+> key, but won't delete them. If this is your case, make sure to save a
+> reference to the old derivatives before assigning new ones, and then delete
+> them after persisting the change.
 
 Any options passed to `Attacher#add_derivative(s)` will be forwarded to
 [`Attacher#upload_derivatives`](#uploading-derivatives).
@@ -530,7 +532,7 @@ You can specify the destination storage by passing `:storage` option to
 storage](#derivatives-storage) setting.
 
 ```rb
-attacher.upload_derivative(:thumb, thumnbail_file, storage: :other_store)
+attacher.upload_derivative(:thumb, thumbnail_file, storage: :other_store)
 #=> #<Shrine::UploadedFile @id="thumb.jpg" @storage_key=:other_store ...>
 ```
 
@@ -539,7 +541,7 @@ Any other options will be forwarded to the uploader:
 ```rb
 attacher.upload_derivative :thumb, thumbnail_file,
   upload_options: { acl: "public-read" },
-  metadata: { "foo" => "bar" }),
+  metadata: { "foo" => "bar" },
   location: "path/to/derivative"
 ```
 
@@ -557,8 +559,8 @@ class MyUploader < Shrine
     "location/for/#{derivative}"
   end
 
-  plugin :upload_options, store: -> (io, derivative: nil, **) {
-    { acl: "public-read" } if derivative
+  plugin :upload_options, store: -> (io, options) {
+    options[:derivative] ? { acl: "public-read" } : {}
   }
 end
 ```
@@ -593,12 +595,8 @@ attacher.merge_derivatives attacher.upload_derivatives({ nested: { two: two_file
 attacher.derivatives #=> { nested: { one: #<Shrine::UploadedFile>, two: #<Shrine::UploadedFile> } }
 ```
 
-> Note that new derivatives will replace any existing derivatives living under
-the same key, but won't delete them. If this is your case, make sure to save a
-reference to the old derivatives before assigning new ones, and then delete
-them after persisting the change.
-
-The `Attacher#merge_derivatives` method is thread-safe.
+As with [adding derivatives](#adding-derivatives), replaced derivatives aren't
+deleted. The `Attacher#merge_derivatives` method is thread-safe.
 
 ### Setting derivatives
 
@@ -613,6 +611,20 @@ attacher.derivatives #=> { two: #<Shrine::UploadedFile> }
 
 If you're using the [`model`][model] plugin, this method will trigger writing
 derivatives data into the column attribute.
+
+### Keeping derivatives
+
+When a new file is attached, existing derivatives are cleared. If you want to
+retain them on the attacher, you can set `:keep_derivatives` to `true`:
+
+```rb
+plugin :derivatives, keep_derivatives: true
+```
+```rb
+attacher.derivatives #=> { thumb: #<Shrine::UploadedFile> }
+attacher.change(file)
+attacher.derivatives #=> { thumb: #<Shrine::UploadedFile> }
+```
 
 ## Promoting derivatives
 
@@ -651,7 +663,7 @@ derivatives:
 
 ```rb
 attacher.derivatives #=> { one: #<Shrine::UploadedFile>, two: #<Shrine::UploadedFile>, three: #<Shrine::UploadedFile> }
-attacher.remove_derivative(:two, :three) #=> [#<Shrine::UploadedFile>, #<Shrine::UploadedFile>] (removed derivatives)
+attacher.remove_derivatives(:two, :three) #=> [#<Shrine::UploadedFile>, #<Shrine::UploadedFile>] (removed derivatives)
 attacher.derivatives #=> { one: #<Shrine::UploadedFile> }
 ```
 
@@ -719,8 +731,8 @@ attacher.add_derivatives({ one: one_file, two: two_file })
 attacher.data #=>
 # {
 #   "derivatives" => {
-#     "one" => { "id" => "...", "storage" => "...", "metadata": { ... } },
-#     "two" => { "id" => "...", "storage" => "...", "metadata": { ... } },
+#     "one" => { "id" => "...", "storage" => "...", "metadata" => { ... } },
+#     "two" => { "id" => "...", "storage" => "...", "metadata" => { ... } },
 #   }
 # }
 ```
@@ -764,7 +776,7 @@ you can use `Shrine.derivatives` (counterpart to `Shrine.uploaded_file`):
 # or MyUploader.derivatives
 derivatives = Shrine.derivatives({
   "one" => { "id" => "...", "storage" => "...", "metadata" => { ... } },
-  "two" => { "three" => { "id" => "...", "storage" => "...", "metadata" => { ... } } }
+  "two" => { "three" => { "id" => "...", "storage" => "...", "metadata" => { ... } } },
   "four" => [{ "id" => "...", "storage" => "...", "metadata" => { ... } }]
 })
 
@@ -814,7 +826,7 @@ following payload:
 A default log subscriber is added as well which logs these events:
 
 ```
-Derivatives (2133ms) – {:processor=>:thumbnails, :processor_options=>{}, :uploader=>ImageUploader}
+Derivatives (2133ms) – {processor: :thumbnails, processor_options: {}, uploader: ImageUploader}
 ```
 
 You can also use your own log subscriber:
@@ -836,5 +848,4 @@ plugin :derivatives, log_subscriber: nil
 
 [derivatives]: https://github.com/shrinerb/shrine/blob/master/lib/shrine/plugins/derivatives.rb
 [default_url]: https://shrinerb.com/docs/plugins/default_url
-[entity]: https://shrinerb.com/docs/plugins/entity
 [model]: https://shrinerb.com/docs/plugins/model

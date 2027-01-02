@@ -2,16 +2,16 @@
 title: URL Options
 ---
 
-The [`url_options`][url_options] plugin allows you to specify
+The [`url_options`][url_options] plugin allows you to specify storage-specific
 URL options that will be applied by default for uploaded files of specified
-storages. `url_options` are parameters specific to the storage service.
+storages.
 
 ```rb
-plugin :url_options, store: { expires_in: 24*60*60 } # `expires_in` is a URL option for AWS S3
+plugin :url_options, store: { expires_in: 24*60*60 } # `:expires_in` is supported by S3 storage
 ```
 
 You can also generate the default URL options dynamically by using a block,
-which will receive the UploadedFile object along with any options that were
+which will receive the `UploadedFile` object along with any options that were
 passed to `UploadedFile#url`.
 
 ```rb

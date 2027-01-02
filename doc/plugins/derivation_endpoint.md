@@ -65,8 +65,8 @@ attachment. The URL will render a `600x400` thumbnail of the original image.
 ## How it works
 
 The `#derivation_url` method is defined on `Shrine::UploadedFile` objects. It
-generates an URL consisting of the configured [path prefix](#prefix),
-derivation name and arguments, serialized uploaded file, and an URL signature
+generates a URL consisting of the configured [path prefix](#prefix),
+derivation name and arguments, serialized uploaded file, and a URL signature
 generated using the configured secret key:
 
 ```
@@ -117,52 +117,21 @@ at the plugin level, and it will be used for all derivation URLs:
 plugin :derivation_endpoint, host: "https://your-dist-url.cloudfront.net"
 ```
 
-Additionally, you can have the endpoint cache derivatives to a storage. With
-this setup, the generated derivative will be uploaded to the storage on initial
-request, and then on subsequent requests the derivative will be served directly
-from the storage.
-
-```rb
-plugin :derivation_endpoint, upload: true
-```
-
-If you want to avoid having the endpoint directly serve the generated
-derivatives, you can have the derivation response redirect to the uploaded
-derivative on the storage service.
-
-```rb
-plugin :derivation_endpoint, upload: true, upload_redirect: true
-```
-
-For more details, see the [Uploading](#uploading) section.
+Additionally, you can have the endpoint [upload](#uploading) generated
+derivatives to a storage, and serve them from there on subsequent requests.
 
 ## Derivation response
 
 Mounting the derivation endpoint into the app's router is the easiest way to
-handle derivation requests, as routing and setting the response is done
-automatically.
-
-```rb
-# config/routes.rb
-Rails.application.routes.draw do
-  mount ImageUploader.derivation_endpoint => "derivations/image"
-end
-```
-
-However, this approach can also be limiting if one wants to perform additional
+handle derivation requests. However, if you want to perform additional
 operations around derivation requests, such as authentication and
-authorization.
-
-Instead of mounting the endpoint into the router, you can also call the
-derivation endpoint from a controller. In this case the endpoint needs to
-receive the Rack env hash, so that it can infer derivation parameters from the
-request URL. The return value is a 3-element array, containing the status,
-headers, and body that should be returned in the HTTP response:
+authorization, you can also call the derivation endpoint from a controller. It
+receives the Rack env hash, and returns a Rack response triple:
 
 ```rb
 # config/routes.rb
 Rails.application.routes.draw do
-  get "/derivations/image/*rest" => "derivations#image"
+  get "/derivations/image/*rest", to: "derivations#image"
 end
 ```
 ```rb
@@ -210,13 +179,7 @@ class PhotosController < ApplicationController
     set_rack_response image.derivation_response(:thumbnail, 300, 300, env: request.env)
   end
 
-  private
-
-  def set_rack_response((status, headers, body))
-    self.status = status
-    self.headers.merge!(headers)
-    self.response_body = body
-  end
+  # ...
 end
 ```
 
@@ -372,9 +335,9 @@ that secret is only used for default signing.
 
 ### Content Type
 
-The derivation response includes the [`Content-Type`] header. By default
-default its value will be inferred from the file extension of the generated
-derivative (using `Rack::Mime`). This can be overriden with the `:type` option:
+The derivation response includes the [`Content-Type`] header. By default its
+value will be inferred from the file extension of the generated derivative
+(using `Rack::Mime`). This can be overridden with the `:type` option:
 
 ```rb
 plugin :derivation_endpoint, type: -> { "image/webp" if name == :webp }
@@ -412,7 +375,7 @@ The `:filename` and `:disposition` options can also be set per URL:
 
 ```rb
 uploaded_file.derivation_url(:pdf, disposition: "attachment", filename: "custom-filename")
-#=> ".../thumbnail/eyJpZCI6ImZvbyIsInN?disposition=attachment&filename=custom-filename&signature=..."
+#=> ".../pdf/eyJpZCI6ImZvbyIsInN?disposition=attachment&filename=custom-filename&signature=..."
 ```
 
 ### Cache Control
@@ -424,7 +387,7 @@ default cache duration is 1 year from the initial request, or if
 header value can be changed with the `:cache_control` option:
 
 ```rb
-plugin :derivation_endpoint, cache_control: "public, max-age=#{7*24*60*60}" # 7 weeks
+plugin :derivation_endpoint, cache_control: "public, max-age=#{7*24*60*60}" # 7 days
 ```
 
 Note that `Cache-Control` is added to response headers only when using
@@ -435,7 +398,7 @@ when using `Shrine::UploadedFile#derivation_response`.
 
 By default the generated derivatives aren't saved anywhere, which means that
 repeated requests to the same derivation URL will call the derivation block
-each time. If you don't want to rely on solely on your HTTP cache, you can
+each time. If you don't want to rely solely on your HTTP cache, you can
 enable the `:upload` option, which will make derivatives automatically cached
 on the Shrine storage:
 
@@ -451,8 +414,9 @@ exist on checking, the endpoint will download the derivative and serve it.
 
 ### Upload location
 
-The default upload location for derivatives is `<source id>/<name>-<args>`.
-This can be changed with the `:upload_location` option:
+The default upload location for derivatives is `<source id>/<name>-<args>`,
+where the source id doesn't include the file extension. This can be changed with
+the `:upload_location` option:
 
 ```rb
 plugin :derivation_endpoint, upload: true, upload_location: -> {
@@ -515,9 +479,6 @@ plugin :derivation_endpoint, upload: true,
                              upload_redirect_url_options: { public: true }
 ```
 
-Note that redirecting only makes sense if you're using remote storage services
-such as AWS S3 or Google Cloud Storage.
-
 ### Deleting derivatives
 
 When the original attachment is deleted, its uploaded derivatives will not be
@@ -533,10 +494,10 @@ class DestroyJob < ActiveJob::Base
   def perform(attacher_class, data)
     # ... destroy attached file ...
 
-    derivatives_directory = attacher.file.id + "/"
-    storage               = attacher.store.storage
+    source                = attacher.file
+    derivatives_directory = source.id.sub(/\.[^\/.]+\z/, "") + "/" # strip extension
 
-    storage.delete_prefixed(derivatives_directory)
+    source.storage.delete_prefixed(derivatives_directory)
   end
 end
 ```
@@ -549,7 +510,7 @@ class ImageUploader < Shrine
     [:thumbnail, 800, 800],
     [:thumbnail, 600, 400],
     [:thumbnail, 400, 300],
-    ...
+    # ...
   ]
 end
 ```
@@ -722,9 +683,9 @@ headers #=>
 #   "Content-Type" => "image/jpeg",
 #   "Content-Length" => "12424",
 #   "Content-Disposition" => "inline; filename=\"thumbnail-500-500-k9f8sdksdfk2414\"",
-#   "Accept_Ranges" => "bytes"
+#   "Accept-Ranges" => "bytes"
 # }
-body    #=> #each object that yields derivative content
+body    # object that responds to #each and #close
 ```
 
 ### `#processed`
@@ -819,21 +780,21 @@ derivation.option(:upload_location)
 #=> "bcfd0d67e4a8ec2dc9a6d7ddcf3825a1/thumbnail-500-500"
 ```
 
-## Plugin Options
+## Plugin options
 
 | Name                           | Description                                                                                                                           | Default                                              |
 | :----------------------------- | :----------                                                                                                                           | :--------                                            |
-| `:cache_control`               | Hash of directives for the `Cache-Control` response header                                                                            | `{ public: true, max_age: 365*24*60*60 }`            |
+| `:cache_control`               | Value of the `Cache-Control` response header                                                                                          | `"public, max-age=31536000"`                         |
 | `:disposition`                 | Whether the browser should attempt to render the derivative (`inline`) or prompt the user to download the file to disk (`attachment`) | `inline`                                             |
 | `:download`                    | Whether the source uploaded file should be downloaded to disk when the derivation block is called                                     | `true`                                               |
 | `:download_options`            | Additional options to pass when downloading the source uploaded file                                                                  | `{}`                                                 |
 | `:expires_in`                  | Number of seconds after which the URL will not be available anymore                                                                   | `nil`                                                |
 | `:filename`                    | Filename the browser will assume when the derivative is downloaded to disk                                                            | `<name>-<args>-<source id basename>`                 |
-| `:host`                        | URL host to use when for URLs                                                                                                         | `nil`                                                |
+| `:host`                        | URL host to use for URLs                                                                                                              | `nil`                                                |
 | `:metadata`                    | List of metadata keys the source uploaded file should include in the derivation block                                                 | `[]`                                                 |
 | `:prefix`                      | Path prefix added to the URLs                                                                                                         | `nil`                                                |
 | `:secret_key`                  | Key used to sign derivation URLs in order to prevent tampering                                                                        | required                                             |
-| `:signer`                      | Proc accepting URL and query params used for custom signing of URLs.                                                                  | `nil`                                                |
+| `:signer`                      | Proc accepting URL and query params used for custom signing of URLs                                                                   | `nil`                                                |
 | `:type`                        | Media type returned in the `Content-Type` response header in the derivation response                                                  | determined from derivative's extension when possible |
 | `:upload`                      | Whether the generated derivatives will be cached on the storage                                                                       | `false`                                              |
 | `:upload_location`             | Location to which the derivatives will be uploaded on the storage                                                                     | `<source id>/<name>-<args>`                          |
@@ -846,8 +807,8 @@ derivation.option(:upload_location)
 
 ## Instrumentation
 
-If the `instrumentation` plugin has been loaded, the `determine_mime_type` plugin
-adds instrumentation around derivation processing.
+If the `instrumentation` plugin has been loaded, the `derivation_endpoint`
+plugin adds instrumentation around derivation processing.
 
 ```rb
 # instrumentation plugin needs to be loaded *before* derivation_endpoint
@@ -866,7 +827,7 @@ following payload:
 A default log subscriber is added as well which logs these events:
 
 ```
-Derivation (492ms) – {:name=>:thumbnail, :args=>[600, 600], :uploader=>Shrine}
+Derivation (492ms) – {name: :thumbnail, args: [600, 600], uploader: Shrine}
 ```
 
 You can also use your own log subscriber:
@@ -874,15 +835,16 @@ You can also use your own log subscriber:
 ```rb
 plugin :derivation_endpoint, log_subscriber: -> (event) {
   Shrine.logger.info JSON.generate(
-    name:     event.name,
-    duration: event.duration,
-    name:     event[:derivation].name,
-    args:     event[:derivation].args,
+    name:       event.name,
+    duration:   event.duration,
+    derivation: event[:derivation].name,
+    args:       event[:derivation].args,
+    uploader:   event[:uploader],
   )
 }
 ```
 ```
-{"name":"derivation","duration":492,"name":"thumbnail","args":[600,600],"uploader":"Shrine"}
+{"name":"derivation","duration":492,"derivation":"thumbnail","args":[600,600],"uploader":"Shrine"}
 ```
 
 Or disable logging altogether:
@@ -893,7 +855,7 @@ plugin :derivation_endpoint, log_subscriber: nil
 
 [derivation_endpoint]: https://github.com/shrinerb/shrine/blob/master/lib/shrine/plugins/derivation_endpoint.rb
 [ImageProcessing]: https://github.com/janko/image_processing
-[`Content-Type`]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Type
-[`Content-Disposition`]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Disposition
-[`Cache-Control`]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control
+[`Content-Type`]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type
+[`Content-Disposition`]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Disposition
+[`Cache-Control`]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control
 [backgrounding]: https://shrinerb.com/docs/plugins/backgrounding

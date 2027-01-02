@@ -3,7 +3,7 @@ title: Remove Attachment
 ---
 
 The [`remove_attachment`][remove_attachment] plugin allows you to delete
-attachments through checkboxes on the web form.
+attachments through checkboxes in web forms.
 
 ```rb
 plugin :remove_attachment
@@ -14,7 +14,7 @@ attached file if it receives a truthy value:
 
 ```rb
 photo.image #=> #<Shrine::UploadedFile>
-photo.remove_image = 'true'
+photo.remove_image = "1"
 photo.image #=> nil
 ```
 
@@ -32,7 +32,7 @@ If you're using the `Shrine::Attacher` directly, you can use the
 
 ```rb
 attacher.file #=> #<Shrine::UploadedFile>
-attacher.remove = '1'
+attacher.remove = "1"
 attacher.file #=> nil
 ```
 

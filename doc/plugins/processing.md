@@ -2,30 +2,14 @@
 title: Processing
 ---
 
-Shrine uploaders can define the `#process` method, which will get called
-whenever a file is uploaded. It is given the original file, and is expected to
-return the processed files.
+The [`processing`][processing] plugin allows you to declaratively define file
+processing for specified actions. The block is given the original file, and is
+expected to return the processed file.
 
-```rb
-def process(io, context)
-  # you can process the original file `io` and return processed file(s)
-end
-```
-
-However, when handling files as attachments, the same file is uploaded to
-temporary and permanent storage. Since we only want to apply the same
-processing once, we need to branch based on the context.
-
-```rb
-def process(io, context)
-  if context[:action] == :store # promote phase
-    # ...
-  end
-end
-```
-
-The [`processing`][processing] plugin simplifies this by allowing us to
-declaratively define file processing for specified actions.
+> [!WARNING]
+> This plugin is deprecated and will be removed in Shrine 4. Use the
+> [`derivatives`][derivatives] plugin instead, see the [upgrading
+> guide][upgrading].
 
 ```rb
 plugin :processing
@@ -53,19 +37,19 @@ The declarations are additive and inheritable, so for the same action you can
 declare multiple blocks, and they will be performed in the same order, with
 output from previous block being the input to next.
 
-## Manually Run Processing
+## Running processing manually
 
-You can manually trigger the defined processing via the uploader by calling
-`#upload` or `#process` and setting `:action` to the name of your processing
-block:
+You can manually trigger the defined processing by calling `#upload` on the
+uploader and setting `:action` to the name of your processing block:
 
 ```rb
-uploader.upload(file, action: :store)  # process and upload
-uploader.process(file, action: :store) # only process
+uploader.upload(file, action: :store) # process and upload
 ```
 
 If you want the result of processing to be multiple files, use the `versions`
 plugin.
 
 [processing]: https://github.com/shrinerb/shrine/blob/master/lib/shrine/plugins/processing.rb
+[derivatives]: https://shrinerb.com/docs/plugins/derivatives
+[upgrading]: https://shrinerb.com/docs/upgrading-to-3
 [image_processing]: https://github.com/janko/image_processing

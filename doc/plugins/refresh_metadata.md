@@ -9,7 +9,7 @@ metadata from an uploaded file.
 plugin :refresh_metadata
 ```
 
-It provides `#refresh_metadata!` method, which triggers metadata extraction
+It provides the `#refresh_metadata!` method, which triggers metadata extraction
 (calls `Shrine#extract_metadata`) with the uploaded file opened for reading,
 and updates the existing metadata hash with the results. This can be done
 on the `Shrine::Attacher` or the `Shrine::UploadedFile` level.
@@ -22,8 +22,8 @@ file data back into the attachment attribute.
 
 ```rb
 attacher.refresh_metadata!
-attacher.file.metadata    # re-extracted metadata
-attacher.record.file_data #=> '{ ... data with updated metadata ... }'
+attacher.file.metadata     # re-extracted metadata
+attacher.record.image_data #=> '{ ... data with updated metadata ... }'
 ```
 
 The `Attacher#context` hash will be forwarded to metadata extraction, as well
@@ -38,7 +38,7 @@ attacher.refresh_metadata! # passes `{ foo: "bar" }` options to metadata extract
 attacher.refresh_metadata!(foo: "bar") # passes `{ foo: "bar" }` options to metadata extraction
 ```
 
-## Uploaded File
+## Uploaded file
 
 The `#refresh_metadata!` method can be called on a `Shrine::UploadedFile` object
 as well.
@@ -69,24 +69,26 @@ Any options passed in will be forwarded to metadata extraction:
 uploaded_file.refresh_metadata!(foo: "bar") # passes `{ foo: "bar" }` options to metadata extraction
 ```
 
-## Replacing Metadata
+## Replacing metadata
 
-By default the `#refresh_metadata!` method will merge the results into any existing metadata.
+By default the `#refresh_metadata!` method will merge the results into any
+existing metadata.
 
 ```rb
-  uploaded_file.metadata["custom"] = "custom value"
-  uploaded_file.refresh_metadata!
-  uploaded_file.metadata
-  # returns {"filename"=>"example.jpg", "size"=>1024, "mime_type"=>"image/jpeg", "custom"=>"custom value"}
+uploaded_file.metadata["custom"] = "custom value"
+uploaded_file.refresh_metadata!
+uploaded_file.metadata
+#=> { "filename" => "example.jpg", "size" => 1024, "mime_type" => "image/jpeg", "custom" => "custom value" }
 ```
 
-Passing `replace: true` will instead fully overwrite the existing metadata with the new metadata.
+Passing `replace: true` will instead fully overwrite the existing metadata with
+the new metadata.
 
 ```rb
-  uploaded_file.metadata["custom"] = "custom value"
-  uploaded_file.refresh_metadata!(replace: true)
-  uploaded_file.metadata
-  # returns {"filename"=>"example.jpg", "size"=>1024, "mime_type"=>"image/jpeg"}
+uploaded_file.metadata["custom"] = "custom value"
+uploaded_file.refresh_metadata!(replace: true)
+uploaded_file.metadata
+#=> { "filename" => "example.jpg", "size" => 1024, "mime_type" => "image/jpeg" }
 ```
 
 [refresh_metadata]: https://github.com/shrinerb/shrine/blob/master/lib/shrine/plugins/refresh_metadata.rb

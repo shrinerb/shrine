@@ -2,16 +2,14 @@
 title: Pretty Location
 ---
 
-The [`pretty_location`][pretty_location] plugin attempts to generate a nicer
-folder structure for uploaded files.
+The [`pretty_location`][pretty_location] plugin generates a nested folder
+structure for uploaded files, which separates files for each record.
 
 ```rb
 plugin :pretty_location
 ```
 
-This plugin uses the context information from the Attacher to try to generate a
-nested folder structure which separates files for each record. The newly
-generated locations will typically look like this:
+The generated locations will typically look like this:
 
 ```rb
 "user/564/avatar/thumb-493g82jf23.jpg"
@@ -30,32 +28,34 @@ plugin :pretty_location, namespace: "/"
 # "blog/user/.../493g82jf23.jpg"
 ```
 
-By default, if there is a record present, the record `id` will is used in the location.
-If you want to use a different identifier for the record, you can pass in
-the `:identifier` option with the desired method/attribute name as the value:
+By default, if there is a record present, the record `id` is used in the
+location. If you want to use a different identifier for the record, you can pass
+in the `:identifier` option with the desired method/attribute name as the value:
 
 ```rb
-plugin :pretty_location, identifier: "uuid"
+plugin :pretty_location, identifier: :uuid
 # "user/aa357797-5845-451b-8662-08eecdc9f762/profile_picture/493g82jf23.jpg"
 
 plugin :pretty_location, identifier: :email
 # "user/foo@bar.com/profile_picture/493g82jf23.jpg"
 ```
 
-By default, the class name will be only downcased. We can also have the class
+Note that on creation the file is cached before the record is saved, so the
+location on temporary storage won't include the `id`.
+
+By default, the class name will be only downcased. You can also have the class
 name underscored with the `:class_underscore` option:
 
-```ruby
+```rb
 plugin :pretty_location
 # "blogpost/aa357797-5845-451b-8662-08eecdc9f762/image/493g82jf23.jpg"
 
-plugin :pretty_location, class_underscore: :true
+plugin :pretty_location, class_underscore: true
 # "blog_post/aa357797-5845-451b-8662-08eecdc9f762/image/493g82jf23.jpg"
 ```
 
-For a more custom identifier logic, you can overwrite the method
-`#generate_location` and call `#pretty_location` with the identifier you have
-calculated.
+For more custom identifier logic, you can override `#generate_location` and call
+`#pretty_location` with the identifier you have calculated:
 
 ```rb
 def generate_location(io, record: nil, **context)

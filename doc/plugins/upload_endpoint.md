@@ -33,8 +33,7 @@ The above will create a `POST /images/upload` endpoint, which uploads the file
 received in the `file` param using `ImageUploader`, and returns a JSON
 representation of the uploaded file.
 
-```rb
-# POST /images/upload
+```json
 {
   "id": "43kewit94.jpg",
   "storage": "cache",
@@ -129,13 +128,13 @@ plugin :upload_endpoint, url: true
 plugin :upload_endpoint, url: { public: true }
 # or
 plugin :upload_endpoint, url: -> (uploaded_file, request) {
-  uploaded_file.url(**options)
+  uploaded_file.url(expires_in: 5*60)
 }
 ```
 
 In this case the response body will be:
 
-```rb
+```json
 {
   "data": { "id": "...", "storage": "...", "metadata": {...} },
   "url": "https://example.com/path/to/file"

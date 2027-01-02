@@ -5,6 +5,11 @@ title: Versions
 The [`versions`][versions] plugin enables your uploader to deal with versions,
 by allowing you to return a Hash of files when processing.
 
+> [!WARNING]
+> This plugin is deprecated and will be removed in Shrine 4. Use the
+> [`derivatives`][derivatives] plugin instead, see the [upgrading
+> guide][upgrading].
+
 ```rb
 plugin :versions
 ```
@@ -49,14 +54,14 @@ user.avatar_data #=>
 
 user.avatar #=>
 # {
-#   :original => #<Shrine::UploadedFile id=0gsdf.jpg" ...}>,
-#   :large    => #<Shrine::UploadedFile id=lg043.jpg" ...}>,
-#   :medium   => #<Shrine::UploadedFile id=kd9fk.jpg" ...}>,
-#   :small    => #<Shrine::UploadedFile id=932fl.jpg" ...}>,
+#   original: #<Shrine::UploadedFile id="0gsdf.jpg" ...>,
+#   large:    #<Shrine::UploadedFile id="lg043.jpg" ...>,
+#   medium:   #<Shrine::UploadedFile id="kd9fk.jpg" ...>,
+#   small:    #<Shrine::UploadedFile id="932fl.jpg" ...>,
 # }
 
 user.avatar[:medium]     #=> #<Shrine::UploadedFile>
-user.avatar[:medium].url #=> "/uploads/store/lg043.jpg"
+user.avatar[:medium].url #=> "/uploads/kd9fk.jpg"
 ```
 
 The plugin also extends the `Attacher#url` to accept versions:
@@ -117,7 +122,7 @@ user.avatar_url(:large_2x) # returns :large URL until :large_2x becomes availabl
 ## Arrays
 
 In addition to Hashes, the plugin also supports Arrays of files. For example,
-you might want to split a PDf into pages:
+you might want to split a PDF into pages:
 
 ```rb
 process(:store) do |io, **options|
@@ -152,11 +157,6 @@ process(:store) do |io, **options|
 end
 ```
 
-If both temporary and permanent storage are Amazon S3, the cached original will
-simply be copied over to permanent storage (without any downloading and
-reuploading), so in these cases the performance impact of storing the original
-file in addition to processed versions is neglibible.
-
 ## Context
 
 The version name will be available via `:version` when generating location or a
@@ -173,4 +173,6 @@ end
 ```
 
 [versions]: https://github.com/shrinerb/shrine/blob/master/lib/shrine/plugins/versions.rb
+[derivatives]: https://shrinerb.com/docs/plugins/derivatives
+[upgrading]: https://shrinerb.com/docs/upgrading-to-3
 [image_processing]: https://github.com/janko/image_processing

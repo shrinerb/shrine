@@ -35,15 +35,15 @@ uploaded_file.download
 uploaded_file.delete
 ```
 ```
-Metadata (32ms) – {:storage=>:store, :io=>StringIO, :uploader=>Shrine}
-Upload (1523ms) – {:storage=>:store, :location=>"ed0e30ddec8b97813f2c1f4cfd1700b4", :io=>StringIO, :upload_options=>{}, :uploader=>Shrine}
-Exists (755ms) – {:storage=>:store, :location=>"ed0e30ddec8b97813f2c1f4cfd1700b4", :uploader=>Shrine}
-Download (1002ms) – {:storage=>:store, :location=>"ed0e30ddec8b97813f2c1f4cfd1700b4", :download_options=>{}, :uploader=>Shrine}
-Delete (700ms) – {:storage=>:store, :location=>"ed0e30ddec8b97813f2c1f4cfd1700b4", :uploader=>Shrine}
+Metadata (32ms) – {storage: :store, io: StringIO, uploader: Shrine}
+Upload (1523ms) – {storage: :store, location: "ed0e30ddec8b97813f2c1f4cfd1700b4", io: StringIO, upload_options: {}, uploader: Shrine}
+Exists (755ms) – {storage: :store, location: "ed0e30ddec8b97813f2c1f4cfd1700b4", uploader: Shrine}
+Download (1002ms) – {storage: :store, location: "ed0e30ddec8b97813f2c1f4cfd1700b4", download_options: {}, uploader: Shrine}
+Delete (700ms) – {storage: :store, location: "ed0e30ddec8b97813f2c1f4cfd1700b4", uploader: Shrine}
 ```
 
 It uses `Shrine.logger` for logging, which allows you to change where and how
-are the logs going to be written:
+the logs are written:
 
 ```rb
 Shrine.logger = Rails.logger # in Rails apps
@@ -53,12 +53,7 @@ You can choose to log only certain events, e.g. we can exclude metadata
 extraction:
 
 ```rb
-Shrine.plugin :instrumentation, log_events: [
-  :upload,
-  :exists,
-  :download,
-  :delete,
-]
+Shrine.plugin :instrumentation, log_events: [:upload, :exists, :download, :delete]
 ```
 
 You can also use your own log subscriber:
@@ -122,8 +117,9 @@ The `download.shrine` event is logged on `UploadedFile#stream` (which includes
 
 ### open.shrine
 
-The `download.shrine` event is logged on `UploadedFile#open` or when uploaded
-file is implicitly opened on calling an IO method.
+The `open.shrine` event is logged on `UploadedFile#open`, or when an uploaded
+file is implicitly opened on calling an IO method, and contains the following
+payload:
 
 | Key                 | Description                              |
 | :--                 | :----                                    |

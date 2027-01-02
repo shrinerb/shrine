@@ -6,6 +6,8 @@ The Memory storage stores uploaded files in memory, which is suitable for
 testing.
 
 ```rb
+require "shrine/storage/memory"
+
 Shrine.storages[:store] = Shrine::Storage::Memory.new
 ```
 

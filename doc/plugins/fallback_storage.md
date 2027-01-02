@@ -2,11 +2,12 @@
 title: Fallback Storage
 ---
 
-The [`fallback_storage`][fallback_storage] plugin allows you to specify a secondary (fallback) storage that
-Shrine will read from if a file is not found in the primary storage.
+The [`fallback_storage`][fallback_storage] plugin allows you to specify a
+secondary (fallback) storage that Shrine will read from if a file is not found
+in the primary storage.
 
-This is especially useful when setting up a staging or development environment where you want to read files
-from production storage without replicating or copying large amounts of data locally.
+This is especially useful in a staging or development environment, where you
+want to read files from production storage without having to copy them.
 
 ```rb
 Shrine.storages = {
@@ -18,53 +19,41 @@ Shrine.storages = {
 Shrine.plugin :fallback_storage
 ```
 
-By default, the plugin looks for a storage named `:fallback`. You can override the fallback storage
-name by passing the `:store` option:
+By default, the plugin looks for a storage named `:fallback`. You can override
+the fallback storage name by passing the `:store` option:
 
 ```rb
 Shrine.plugin :fallback_storage, store: :production_store
 ```
 
-## How It Works
+## How it works
 
-The plugin intercepts file existence checks, URL generation, and file reading methods on
-`Shrine::UploadedFile`.
+The following `Shrine::UploadedFile` methods will use the fallback storage when
+the file is missing on the primary storage:
 
-When performing read or check operations, Shrine will first attempt to query the main storage.
-If the file is missing in the primary storage, it seamlessly falls back to the configured fallback storage:
+* `UploadedFile#exists?`
+* `UploadedFile#url`
+* `UploadedFile#open` (and methods relying on it, like `#read` and `#download`)
 
-* `UploadedFile#exists?` — Returns true if the file exists in the primary storage OR in the fallback storage.
-* `UploadedFile#url` — Returns the URL from the primary storage if the file exists there,
-otherwise generates the URL using the fallback storage.
-* `UploadedFile#open` (and methods relying on it like `read`, `download`, etc.) — Opens the file from the
-primary storage if present, otherwise opens it from the fallback storage.
+Uploads and deletes only affect the primary storage, the fallback storage
+remains untouched:
 
-## Write and Delete Operations
-
-The plugin only affects read operations. Uploads, replacements, and deletions interact strictly with
-the primary storage:
-
-* Uploads: `Shrine.upload` writes files only to the main storage.
-* Deletes: `UploadedFile#delete` removes the file only from the primary storage. The fallback storage remains
-untouched.
-
-```ruby
-# File exists only in fallback storage
+```rb
+# file exists only in fallback storage
 file = Shrine.uploaded_file({ "id" => "some-id", "storage" => "store" })
-file.exists? # => true (found in fallback)
+file.exists? #=> true
 
-# Deleting removes it from primary storage, but fallback remains intact
 file.delete
-file.exists? # => true (still found in fallback)
+file.exists? #=> true (still found in fallback storage)
 ```
 
-For additional security and reliability when pointing to a production environment, it is recommended
-to configure the credentials for the fallback storage (e.g., S3 access keys) with read-only permissions.
+When the fallback storage points to production, it's still recommended to use
+credentials with read-only permissions.
 
 ## Rails example
 
-A common use case is a staging environment that should have access to production files without storing
-its own copies. You can configure Shrine differently per environment:
+A common use case is a staging environment that should have access to production
+files without storing its own copies:
 
 ```rb
 # config/initializers/shrine.rb
@@ -83,8 +72,5 @@ else
   Shrine.plugin :fallback_storage, store: :production
 end
 ```
-
-With this setup, staging uploads go to the staging endpoint, but any read for a missing file
-will automatically look in the production endpoint.
 
 [fallback_storage]: https://github.com/shrinerb/shrine/blob/master/lib/shrine/plugins/fallback_storage.rb

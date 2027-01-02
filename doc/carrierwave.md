@@ -38,10 +38,10 @@ and return the uploaded file on the output. There are no state changes.
 
 ```rb
 uploader      = ImageUploader.new(:store)
-uploaded_file = uploader.upload(file, :store)
+uploaded_file = uploader.upload(file)
 uploaded_file          #=> #<Shrine::UploadedFile>
 uploaded_file.url      #=> "https://my-bucket.s3.amazonaws.com/store/kfds0lg9rer.jpg"
-uploaded_file.download #=> #<File:/tmp/path/to/file>
+uploaded_file.download #=> #<Tempfile:/tmp/path/to/file>
 ```
 
 ### Storage
@@ -90,7 +90,7 @@ Shrine.storages = {
 While CarrierWave persists only the filename of the original uploaded file,
 Shrine persists storage and metadata information as well:
 
-```rb
+```json
 {
   "id": "path/to/image.jpg",
   "storage": "store",
@@ -194,12 +194,10 @@ photo.image_derivatives  #=>
 #### Reprocessing versions
 
 Shrine doesn't have a built-in way of regenerating versions, because that has
-to be written and optimized differently depending on what versions have changed
-which persistence library you're using, how many records there are in the table
-etc.
-
-However, there is an extensive guide for [Managing Derivatives], which provides
-instructions on how to make these changes safely and with zero downtime.
+to be written and optimized differently depending on what versions have changed,
+which persistence library you're using etc. The [Managing Derivatives] guide
+provides instructions on how to make these changes safely and with zero
+downtime.
 
 ### Validation
 
@@ -208,11 +206,11 @@ conditionals:
 
 ```rb
 class ImageUploader < CarrierWave::Uploader::Base
-  def extension_whitelist
+  def extension_allowlist
     %w[jpg jpeg png webp]
   end
 
-  def content_type_whitelist
+  def content_type_allowlist
     /image\//
   end
 
@@ -224,6 +222,7 @@ end
 
 ```rb
 class ImageUploader < Shrine
+  plugin :store_dimensions
   plugin :validation_helpers
 
   Attacher.validate do
@@ -247,7 +246,7 @@ class VideoUploader < Shrine
   plugin :validation
 
   add_metadata :duration do |io|
-    FFMPEG::Movie.new(io.path).duration
+    Shrine.with_file(io) { |file| FFMPEG::Movie.new(file.path).duration }
   end
 
   Attacher.validate do
@@ -379,6 +378,9 @@ Shrine.plugin :refresh_metadata
 
 Photo.find_each do |photo|
   attacher = photo.image_attacher
+
+  next unless attacher.stored?
+
   attacher.refresh_metadata!
   attacher.atomic_persist
 end
@@ -406,7 +408,7 @@ plugin:
 Shrine.storages[:foo] = Shrine::Storage::Foo.new(*args)
 ```
 ```rb
-class ImageUploader
+class ImageUploader < Shrine
   plugin :default_storage, store: :foo
 end
 ```
@@ -420,7 +422,7 @@ class ImageUploader < Shrine
   plugin :derivatives
 
   Attacher.derivatives do |original|
-    magick = ImageProcessing::MiniMagick.source(image)
+    magick = ImageProcessing::MiniMagick.source(original)
 
     {
       large:  magick.resize_to_limit!(800, 800),
@@ -446,8 +448,7 @@ ImageUploader.upload(file, :store)
 ```
 
 Note that in Shrine you cannot pass in a path to the file, you always have to
-pass an IO-like object, which is required to respond to: `#read(*args)`,
-`#size`, `#eof?`, `#rewind` and `#close`.
+pass an [IO-like object][io abstraction].
 
 #### `#retrieve_from_store!` and `#retrieve_from_cache!`
 
@@ -484,12 +485,12 @@ all storages:
 
 ```rb
 class ImageUploader < Shrine
-  def generate_location(io, record: nil, name: nil, **)
+  def generate_location(io, record: nil, metadata: {}, **)
     [ storage_key,
       record && record.class.name.underscore,
       record && record.id,
-      super,
-      io.original_filename ].compact.join("/")
+      generate_uid(io),
+      metadata["filename"] ].compact.join("/")
   end
 end
 ```
@@ -516,34 +517,34 @@ class ImageUploader < Shrine
 end
 ```
 
-#### `#extension_white_list`, `#extension_black_list`
+#### `#extension_allowlist`, `#extension_denylist`
 
-In Shrine, extension whitelisting/blacklisting is a part of validations, and is
-provided by the `validation_helpers` plugin:
+In Shrine, restricting extensions is a part of validation, and is provided by
+the `validation_helpers` plugin:
 
 ```rb
 class ImageUploader < Shrine
   plugin :validation_helpers
 
   Attacher.validate do
-    validate_extension_inclusion %w[jpg jpeg png] # whitelist
-    validate_extension_exclusion %w[php]          # blacklist
+    validate_extension_inclusion %w[jpg jpeg png] # allowlist
+    validate_extension_exclusion %w[php]          # denylist
   end
 end
 ```
 
-####  `#content_type_whitelist`, `#content_type_blacklist`
+#### `#content_type_allowlist`, `#content_type_denylist`
 
-In Shrine, MIME type whitelisting/blacklisting is part of validations, and is
-provided by the `validation_helpers` plugin, though it doesn't support regexes:
+In Shrine, restricting MIME types is a part of validation, and is provided by
+the `validation_helpers` plugin, though it doesn't support regexes:
 
 ```rb
 class ImageUploader < Shrine
   plugin :validation_helpers
 
   Attacher.validate do
-    validate_mime_type_inclusion %w[image/jpeg image/png] # whitelist
-    validate_mime_type_exclusion %w[text/x-php]           # blacklist
+    validate_mime_type_inclusion %w[image/jpeg image/png] # allowlist
+    validate_mime_type_exclusion %w[text/x-php]           # denylist
   end
 end
 ```
@@ -553,10 +554,10 @@ from file content.
 
 ```rb
 # Gemfile
-gem "mimemagic"
+gem "marcel", "~> 2.0"
 ```
 ```rb
-Shrine.plugin :determine_mime_type, analyzer: :mimemagic
+Shrine.plugin :determine_mime_type, analyzer: :marcel
 ```
 
 #### `#size_range`
@@ -569,17 +570,15 @@ class ImageUploader < Shrine
   plugin :validation_helpers
 
   Attacher.validate do
-    validate_size 0..5*1024*1024 # 5 MB
+    validate_max_size 5*1024*1024 # 5 MB
   end
 end
 ```
 
 #### `#recreate_versions!`
 
-Shrine doesn't have a built-in way of regenerating versions, because that's
-very individual and depends on what versions you want regenerated, what ORM are
-you using, how many records there are in your database etc. The [Managing
-Derivatives] guide provides some useful tips on this task.
+Shrine doesn't have a built-in way of regenerating versions, see the [Managing
+Derivatives] guide for instructions.
 
 ### Models
 
@@ -588,7 +587,7 @@ column (e.g. if your attachment is "image", you need the `image_data` column).
 
 #### `.mount_uploader`
 
-In Shrine you make include attachment modules directly:
+In Shrine you include attachment modules directly:
 
 ```rb
 Shrine.plugin :sequel
@@ -617,7 +616,10 @@ a representation of the file uploaded to the storage:
 
 ```rb
 photo.image #=> #<Shrine::UploadedFile>
-photo.image.methods #=> [:url, :download, :read, :exists?, :delete, ...]
+photo.image.url      # returns the file URL
+photo.image.download # downloads the file to a Tempfile
+photo.image.exists?  # checks whether the file exists on the storage
+photo.image.delete   # deletes the file from the storage
 ```
 
 If attachment is missing, nil is returned.
@@ -638,8 +640,8 @@ the argument (`photo.image_url(:thumb)`).
 
 #### `#<attachment>_cache`
 
-Shrine has the `cached_attachment_data` plugin, which gives model a reader method
-that you can use for retaining the cached file:
+Shrine has the `cached_attachment_data` plugin, which gives the model a reader
+method that you can use for retaining the cached file:
 
 ```rb
 Shrine.plugin :cached_attachment_data
@@ -662,7 +664,7 @@ In Shrine this method is provided by the `remove_attachment` plugin.
 ### Configuration
 
 This section walks through various configuration options in CarrierWave, and
-shows what are Shrine's equivalents.
+shows Shrine's equivalents.
 
 #### `root`, `base_path`, `permissions`, `directory_permissions`
 
@@ -676,8 +678,9 @@ you can change this with the `default_storage` plugin.
 
 #### `delete_tmp_file_after_storage`, `remove_previously_stored_file_after_update`
 
-By default Shrine deletes cached and replaced files, but you can choose to keep
-those files by loading the `keep_files` plugin:
+Shrine doesn't automatically delete files from temporary storage, see [Clearing
+cache]. Replaced files are deleted by default, but you can choose to keep them by
+loading the `keep_files` plugin:
 
 ```rb
 Shrine.plugin :keep_files
@@ -694,8 +697,8 @@ Shrine.plugin :upload_options, cache: { move: true }, store: { move: true }
 
 #### `validate_integrity`, `ignore_integrity_errors`
 
-Shrine does this with validation, which are best done with the
-`validation_helpers` plugin:
+Shrine does this with validations, typically using the `validation_helpers`
+plugin:
 
 ```rb
 class ImageUploader < Shrine
@@ -705,7 +708,7 @@ class ImageUploader < Shrine
     # Evaluated inside an instance of Shrine::Attacher.
     if record.guest?
       validate_max_size 2*1024*1024, message: "must not be larger than 2 MB"
-      validate_mime_type %w[image/jpg image/png image/webp]
+      validate_mime_type %w[image/jpeg image/png image/webp]
     end
   end
 end
@@ -724,12 +727,11 @@ before processing.
 
 #### `enable_processing`
 
-You can just add conditionals in processing code.
+You can add conditionals in processing code.
 
 #### `ensure_multipart_form`
 
-No equivalent, it depends on your application whether you need the form to be
-multipart or not.
+No equivalent.
 
 ### `CarrierWave::Storage::Fog`
 
@@ -762,10 +764,11 @@ Shrine::Storage::S3.new(upload_options: { content_disposition: "attachment" }, *
 
 #### `:fog_public`
 
-The object permissions can be configured with the `:acl` upload option:
+Objects are private by default, but you can make them public with the `:public`
+option:
 
 ```rb
-Shrine::Storage::S3.new(upload_options: { acl: "private" }, **options)
+Shrine::Storage::S3.new(public: true, **options)
 ```
 
 #### `:fog_authenticated_url_expiration`
@@ -786,6 +789,8 @@ Shrine::Storage::S3.new(use_accelerate_endpoint: true, **options)
 ```
 
 [Managing Derivatives]: https://shrinerb.com/docs/changing-derivatives
+[io abstraction]: https://shrinerb.com/docs/getting-started#io-abstraction
+[Clearing cache]: https://shrinerb.com/docs/getting-started#clearing-cache
 [direct uploads]: https://shrinerb.com/docs/getting-started#direct-uploads
 [S3]: https://shrinerb.com/docs/storage/s3
 [shrine-gcs]: https://github.com/renchap/shrine-google_cloud_storage

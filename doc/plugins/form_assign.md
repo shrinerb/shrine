@@ -2,7 +2,7 @@
 title: Form Assign
 ---
 
-The [`form_assign`][form_assign] plugin allows attaching file from form params
+The [`form_assign`][form_assign] plugin allows attaching a file from form params
 without a form object.
 
 ```rb
@@ -18,7 +18,8 @@ attacher.form_assign({ "image" => file, "title" => "...", "description" => "..."
 attacher.file #=> #<Shrine::UploadedFile>
 ```
 
-It works with `remote_url`, `data_uri`, and `remove_attachment` plugins:
+It also works with [`remote_url`][remote_url], [`data_uri`][data_uri], and
+[`remove_attachment`][remove_attachment] plugins:
 
 ```rb
 # remote_url plugin
@@ -41,15 +42,18 @@ cached file data, which can later be assigned again to the record.
 
 ```rb
 attacher.form_assign({ "image" => file, "title" => "...", "description" => "..." })
-#=> { :image => '{"id":"...","storage":"...","metadata":"..."}', "title" => "...", "description" => "..." }
+#=> { :image => '{"id":"...","storage":"...","metadata":{...}}', "title" => "...", "description" => "..." }
 ```
 
 You can also have attached file data returned as the `<name>_data` attribute,
 suitable for persisting.
 
 ```rb
-attacher.form_assign({ "image" => image, ... }, result: :attributes)
-#=> { :image_data => '{"id":"...","storage":"...","metadata":"..."}', "title" => "...", "description" => "..." }
+attacher.form_assign({ "image" => file, ... }, result: :attributes)
+#=> { :image_data => '{"id":"...","storage":"...","metadata":{...}}', "title" => "...", "description" => "..." }
 ```
 
 [form_assign]: https://github.com/shrinerb/shrine/blob/master/lib/shrine/plugins/form_assign.rb
+[remote_url]: https://shrinerb.com/docs/plugins/remote_url
+[data_uri]: https://shrinerb.com/docs/plugins/data_uri
+[remove_attachment]: https://shrinerb.com/docs/plugins/remove_attachment

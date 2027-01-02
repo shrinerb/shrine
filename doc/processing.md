@@ -4,14 +4,14 @@ title: File Processing
 
 Shrine allows you to process attached files eagerly or on-the-fly. For
 example, if your app is accepting image uploads, you can generate a predefined
-set of of thumbnails when the image is attached to a record, or you can have
+set of thumbnails when the image is attached to a record, or you can have
 thumbnails generated dynamically as they're needed.
 
-How you're going to implement processing is entirely up to you. For images it's
-recommended to use the **[ImageProcessing]** gem, which provides wrappers for
-processing with [MiniMagick][ImageProcessing::MiniMagick] and
-[libvips][ImageProcessing::Vips]. Here is an example of generating a thumbnail
-with ImageProcessing:
+How you implement processing is entirely up to you. For images it's recommended
+to use the **[ImageProcessing]** gem, which provides wrappers for processing
+with [MiniMagick][ImageProcessing::MiniMagick] and
+[libvips][ImageProcessing::Vips] (the latter is often multiple times faster).
+Here is an example of generating a thumbnail with ImageProcessing:
 
 ```
 $ brew install imagemagick
@@ -74,7 +74,7 @@ After the processed files are uploaded, their data is saved into the
 
 ```rb
 photo.image(:large)            #=> #<Shrine::UploadedFile ...>
-photo.image(:large).url        #=> "/uploads/store/lg043.jpg"
+photo.image(:large).url        #=> "/uploads/lg043.jpg"
 photo.image(:large).size       #=> 5825949
 photo.image(:large).mime_type  #=> "image/jpeg"
 ```
@@ -135,7 +135,7 @@ promotion:
 ```rb
 Shrine.plugin :backgrounding
 Shrine::Attacher.promote_block do
-  PromoteJob.perform_async(self.class.name, record.class.name, record.id, name, file_data)
+  PromoteJob.perform_async(self.class.name, record.class.name, record.id, name.to_s, file_data)
 end
 ```
 ```rb
@@ -165,7 +165,7 @@ DerivativesJob.perform_async(
   attacher.class.name,
   attacher.record.class.name,
   attacher.record.id,
-  attacher.name,
+  attacher.name.to_s,
   attacher.file_data,
 )
 ```
@@ -201,7 +201,7 @@ class ImageUploader < Shrine
   Attacher.derivatives do |original, name:|
     thumbnail = ImageProcessing::MiniMagick
       .source(original)
-      .resize_to_limit!(*THUMBNAILS.fetch(name))
+      .resize_to_limit!(*THUMBNAILS.fetch(name.to_sym))
 
     { name => thumbnail }
   end
@@ -213,9 +213,9 @@ ImageUploader::THUMBNAILS.each_key do |derivative_name|
     attacher.class.name,
     attacher.record.class.name,
     attacher.record.id,
-    attacher.name,
+    attacher.name.to_s,
     attacher.file_data,
-    derivative_name,
+    derivative_name.to_s,
   )
 end
 ```
@@ -234,7 +234,7 @@ class DerivativeJob
       attacher.merge_derivatives(reloaded_attacher.derivatives)
     end
   rescue Shrine::AttachmentChanged, ActiveRecord::RecordNotFound
-    attacher.derivatives[derivative_name].delete # delete now orphaned derivative
+    attacher&.derivatives&.dig(derivative_name.to_sym)&.delete # delete now orphaned derivative
   end
 end
 ```
@@ -303,28 +303,24 @@ photo.image_url(:large) #=> "https://example.com/path/to/large.jpg"
 
 ## On-the-fly processing
 
-Having eagerly created image thumbnails can be a pain to maintain, because
-whenever you need to add a new version or change an existing one, you need to
-retroactively apply it to all existing attachments (see the [Managing
+With eager processing, whenever you need to add or change a derivative, you need
+to retroactively apply it to all existing attachments (see the [Managing
 Derivatives] guide for more details).
 
-Sometimes it makes more sense to generate thumbnails dynamically as they're
-requested, and then cache them for future requests. This strategy is known as
-processing "**on-the-fly**" or "**on-demand**", and it's suitable for
-short-running processing such as creating image thumbnails or document
-previews.
+For short-running processing, such as creating image thumbnails or document
+previews, it can make more sense to generate files dynamically as they're
+requested, and then cache them for future requests.
 
 Shrine provides on-the-fly processing functionality via the
 **[`derivation_endpoint`][derivation_endpoint]** plugin. You set it up by
-loading the plugin with a secret key (you generate this yourself, maybe via
-something like `SecureRandom.hex`) and a path prefix, mount its Rack app in
-your routes on the configured path prefix, and define processing you want to
-perform:
+loading the plugin with a secret key (e.g. generated with `SecureRandom.hex`)
+and a path prefix, mounting its Rack app in your routes on the configured path
+prefix, and defining processing you want to perform:
 
 ```rb
 # config/initializers/shrine.rb (Rails)
 # ...
-Shrine.plugin :derivation_endpoint, secret_key: "<SHRINE_SECRET_KEY>"
+Shrine.plugin :derivation_endpoint, secret_key: "<YOUR_SECRET_KEY>"
 ```
 ```rb
 require "image_processing/mini_magick"
@@ -355,9 +351,9 @@ photo.image.derivation_url(:thumbnail, 600, 400)
 #=> "/derivations/image/thumbnail/600/400/eyJpZCI6ImZvbyIsInN0b3JhZ2UiOiJzdG9yZSJ9?signature=..."
 ```
 
-The plugin is highly customizable, be sure to check out the
-[documentation][derivation_endpoint], especially the [performance
-section][derivation_endpoint performance].
+By default generated files aren't cached, so be sure to check out the
+[performance section][derivation_endpoint performance] of the plugin
+documentation.
 
 ### Dynamic derivation
 
@@ -366,6 +362,13 @@ derivation for each one, you can set up a single derivation that applies any
 series of transformations:
 
 ```rb
+# Gemfile
+gem "image_processing", "~> 2.0"
+gem "ruby-vips", "~> 2.3"
+```
+```rb
+require "image_processing/vips"
+
 class ImageUploader < Shrine
   derivation :transform do |original, transformations|
     transformations = Shrine.urlsafe_deserialize(transformations)
@@ -399,14 +402,9 @@ derivation_url photo.image,
 
 ## Processing other filetypes
 
-So far we've only been talking about processing images. However, there is
-nothing image-specific in Shrine's processing API, you can just as well process
-any other types of files. The processing tool doesn't need to have any special
-Shrine integration, the ImageProcessing gem that we saw earlier is a completely
-generic gem.
-
-To demonstrate, here is an example of transcoding videos using
-[streamio-ffmpeg][streamio-ffmpeg]:
+There is nothing image-specific in Shrine's processing API, you can process any
+other types of files with any tool. For example, here is how you could transcode
+videos using [streamio-ffmpeg]:
 
 ```rb
 # Gemfile
@@ -473,50 +471,14 @@ end
 ### Automatic derivatives
 
 If you would like derivatives to be automatically created with promotion, you
-can use the `create_on_promote` option built-in to the derivatives plugin.
+can use the `:create_on_promote` option of the `derivatives` plugin:
 
 ```rb
-class Shrine::Attacher
-  plugin :derivatives, create_on_promote: true
-end
+Shrine.plugin :derivatives, create_on_promote: true
 ```
 
-This shouldn't be needed if you're processing in the
-[background](#backgrounding), as in that case you have a background worker that
-will be called for each attachment, so you can call
-`Attacher#create_derivatives` there.
-
-### libvips
-
-As mentioned, ImageProcessing gem also has an alternative backend for
-processing images with **[libvips]**. libvips is a full-featured image
-processing library like ImageMagick, with impressive performance
-characteristics – it's often **multiple times faster** than ImageMagick and has
-low memory usage (see [Why is libvips quick]).
-
-Using libvips is as easy as installing it and switching to the
-[`ImageProcessing::Vips`][ImageProcessing::Vips] backend:
-
-```
-$ brew install vips
-```
-
-```rb
-# Gemfile
-gem "image_processing", "~> 2.0"
-gem "ruby-vips", "~> 2.3"
-```
-
-```rb
-require "image_processing/vips"
-
-# all we did was replace `ImageProcessing::MiniMagick` with `ImageProcessing::Vips`
-thumbnail = ImageProcessing::Vips
-  .source(image)
-  .resize_to_limit!(600, 400)
-
-thumbnail #=> #<Tempfile:...> (a 600x400 thumbnail of the source image)
-```
+If you're processing in the [background](#backgrounding), you can instead call
+`Attacher#create_derivatives` in your background job.
 
 ### Parallelize uploads
 
@@ -544,19 +506,17 @@ Concurrent::Promises.zip(*tasks).wait!
 ### External processing
 
 You can also integrate Shrine with 3rd-party processing services such as
-[Cloudinary] and [Imgix]. In the most common case, you'd serve images directly
-from these services, see the corresponding plugin docs for more details
-([shrine-cloudinary], [shrine-imgix] and [others][external storages])
+[Cloudinary] and [Imgix]. Typically you'd serve images directly from these
+services, see the corresponding gems for more details ([shrine-cloudinary],
+[shrine-imgix] and [others][external storages]).
 
-You can also choose to use these services as an implementation detail of your
-application, by downloading the processed images and saving them to your
+Alternatively, you can download the processed images and save them to your
 storage. Here is how you might store files processed by Imgix as derivatives:
 
 ```rb
 # Gemfile
-gem "down", "~> 5.0"
-gem "http", "~> 4.0"
-gem "shrine-imgix", "~> 0.5"
+gem "http"
+gem "shrine-imgix"
 ```
 ```rb
 Shrine.plugin :derivatives
@@ -580,7 +540,7 @@ class ImageUploader < Shrine
 end
 ```
 
-[`Shrine::UploadedFile`]: http://shrinerb.com/rdoc/classes/Shrine/UploadedFile/InstanceMethods.html
+[`Shrine::UploadedFile`]: https://shrinerb.com/rdoc/Shrine/UploadedFile/InstanceMethods.html
 [ImageProcessing]: https://github.com/janko/image_processing
 [ImageProcessing::MiniMagick]: https://github.com/janko/image_processing/blob/master/doc/minimagick.md#readme
 [ImageProcessing::Vips]: https://github.com/janko/image_processing/blob/master/doc/vips.md#readme
@@ -597,6 +557,4 @@ end
 [concurrent-ruby]: https://github.com/ruby-concurrency/concurrent-ruby
 [default_url]: https://shrinerb.com/docs/plugins/default_url
 [external storages]: https://shrinerb.com/docs/external/extensions#storages
-[libvips]: https://libvips.github.io/libvips/
-[Why is libvips quick]: https://github.com/libvips/libvips/wiki/Why-is-libvips-quick
 [type_predicates]: https://shrinerb.com/docs/plugins/type_predicates

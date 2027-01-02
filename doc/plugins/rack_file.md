@@ -11,25 +11,22 @@ plugin :rack_file
 
 ## Usage
 
-When a file is uploaded to your Rack application using the
-`multipart/form-data` parameter encoding, Rack converts the uploaded file to a
-hash.
+Rack represents files uploaded via `multipart/form-data` as a hash:
 
 ```rb
 file_hash #=>
 # {
-#   :name => "file",
-#   :filename => "cats.png",
-#   :type => "image/png",
-#   :tempfile => #<Tempfile:/var/folders/3n/3asd/-Tmp-/RackMultipart201-1476-nfw2-0>,
-#   :head => "Content-Disposition: form-data; ...",
+#   name: "file",
+#   filename: "cats.png",
+#   type: "image/png",
+#   tempfile: #<Tempfile:/var/folders/3n/3asd/-Tmp-/RackMultipart201-1476-nfw2-0>,
+#   head: "Content-Disposition: form-data; ...",
 # }
 ```
 
-Since Shrine only accepts IO objects, you would normally need to fetch the
-`:tempfile` object and pass it directly. This plugin enables the attacher to
-accept the Rack uploaded file hash directly, which is convenient when doing
-mass attribute assignment.
+Since Shrine only accepts IO objects, you would normally need to assign the
+`:tempfile` object. This plugin enables the attacher to accept the Rack uploaded
+file hash directly, which is convenient when doing mass attribute assignment.
 
 ```rb
 user.avatar = file_hash

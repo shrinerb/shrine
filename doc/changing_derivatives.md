@@ -3,12 +3,12 @@ id: changing-derivatives
 title: Managing Derivatives
 ---
 
-This guide shows how to add, create, update, and remove [derivatives] for an 
-app in production already handling file attachments, with zero downtime.
+This guide shows how to add, update, and remove [derivatives] for an app in
+production already handling file attachments, with zero downtime.
 
-Let's assume we have a `Photo` model with an `image` file attachment. The 
-examples will be showing image thumbnails, but the advice applies to any kind 
-of derivatives. 
+Let's assume we have a `Photo` model with an `image` file attachment. The
+examples use image thumbnails, but the advice applies to any kind of
+derivatives.
 
 ```rb
 Shrine.plugin :derivatives
@@ -108,8 +108,8 @@ Let's assume we've made the following change and have deployed it to production:
 
 We can now run the following script to reprocess derivatives for all existing
 records. It fetches the records in batches, downloads attachments on permanent
-storage, reprocesses new derivatives, persists the changes, and deletes old
-derivatives. 
+storage, reprocesses derivatives, persists the changes, and deletes old
+derivatives.
 
 ```rb
 Photo.find_each do |photo|
@@ -137,7 +137,7 @@ end
 *Scenario: The processing logic has changed for specific derivatives, and now
 you want to reprocess them for existing attachments.*
 
-Let's assume we've made a following change and have deployed it to production:
+Let's assume we've made the following change and have deployed it to production:
 
 ```diff
  Attacher.derivatives do |original|
@@ -155,7 +155,7 @@ Let's assume we've made a following change and have deployed it to production:
 We can now run the following script to reprocess the derivative for all
 existing records. It fetches the records in batches, downloads attachments with
 derivatives, reprocesses the specific derivative, persists the change, and
-deletes old derivative.
+deletes the old derivative.
 
 ```rb
 Photo.find_each do |photo|
@@ -187,7 +187,7 @@ end
 *Scenario: A new derivative has been added to the processor, and now
 you want to add it to existing attachments.*
 
-Let's assume we've made a following change and have deployed it to production:
+Let's assume we've made the following change and have deployed it to production:
 
 ```diff
  Attacher.derivatives do |original|
@@ -202,7 +202,7 @@ Let's assume we've made a following change and have deployed it to production:
  end
 ```
 
-We can now run following script to add the new derivative for all existing
+We can now run the following script to add the new derivative for all existing
 records. It fetches the records in batches, downloads attachments on permanent
 storage, creates the new derivative, and persists the changes.
 
@@ -252,8 +252,8 @@ Let's assume we've made the following change and have deployed it to production:
  end
 ```
 
-We can now run following script to remove the unused derivative for all
-existing record. It fetches the records in batches, removes and deletes the
+We can now run the following script to remove the unused derivative for all
+existing records. It fetches the records in batches, removes and deletes the
 unused derivative, and persists the changes.
 
 ```rb
@@ -287,7 +287,7 @@ Photo.find_each do |photo|
     attacher.class.name,
     attacher.record.class.name,
     attacher.record.id,
-    attacher.name,
+    attacher.name.to_s,
     attacher.file_data,
   )
 end

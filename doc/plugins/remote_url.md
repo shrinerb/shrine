@@ -15,7 +15,7 @@ The plugin will add the `#<name>_remote_url` writer to your model, which
 downloads the remote file and uploads it to temporary storage.
 
 ```rb
-photo.image_remote_url = "http://example.com/cool-image.png"
+photo.image_remote_url = "https://example.com/cool-image.png"
 photo.image.mime_type         #=> "image/png"
 photo.image.size              #=> 43423
 photo.image.original_filename #=> "cool-image.png"
@@ -25,7 +25,7 @@ If you're using `Shrine::Attacher` directly, you can use
 `Attacher#assign_remote_url`:
 
 ```rb
-attacher.assign_remote_url("http://example.com/cool-image.png")
+attacher.assign_remote_url("https://example.com/cool-image.png")
 attacher.file.mime_type         #=> "image/png"
 attacher.file.size              #=> 43423
 attacher.file.original_filename #=> "cool-image.png"
@@ -34,17 +34,17 @@ attacher.file.original_filename #=> "cool-image.png"
 ## Downloader
 
 By default, the file will be downloaded using the [Down::NetHttp] backend from
-the [Down] gem, which is a wrapper around [Net::HTTP]. You can switch to the
-[Down::Http] or [Down::Httpx] backend instead:
+the [Down] gem. You can switch to the [Down::Http] or [Down::Httpx] backend
+instead:
 
 ```rb
 # Gemfile
-gem "http" # for :http
+gem "http"  # for :http
 gem "httpx" # for :httpx
 ```
 ```rb
-plugin :remote_url, max_size: 20*1024*1024, downloader: :http  # uses Down::Http
-plugin :remote_url, max_size: 20*1024*1024, downloader: :httpx # uses Down::Httpx
+plugin :remote_url, downloader: :http  # uses Down::Http
+plugin :remote_url, downloader: :httpx # uses Down::Httpx
 ```
 
 You can pass options to the downloader when assigning:
@@ -60,10 +60,6 @@ attacher.assign_remote_url url, downloader: {
 
 You can also use a custom downloader:
 
-```rb
-# Gemfile
-gem "http"
-```
 ```rb
 require "down/http"
 
@@ -86,9 +82,9 @@ into validation errors, you can raise them as
 ```rb
 plugin :remote_url, downloader: -> (url, **options) {
   begin
-    RestClient.get(url)
-  rescue RestClient::ExceptionWithResponse => error
-    raise Shrine::Plugins::RemoteUrl::DownloadError, "remote file not found"
+    Down.download(url, **options)
+  rescue Down::TimeoutError
+    raise Shrine::Plugins::RemoteUrl::DownloadError, "download timed out"
   end
 }
 ```
@@ -121,16 +117,16 @@ attacher.assign_remote_url(url, metadata: { "mime_type" => "text/plain" })
 
 ## Maximum size
 
-It's a good practice to limit the maximum filesize of the remote file:
+The `:max_size` option is required, and limits the filesize of the remote file:
 
 ```rb
 plugin :remote_url, max_size: 20*1024*1024 # 20 MB
 ```
 
-Now if a file that is bigger than 20MB is assigned, download will be terminated
-as soon as it gets the "Content-Length" header, or the size of currently
-downloaded content surpasses the maximum size. However, if for whatever reason
-you don't want to limit the maximum file size, you can set `:max_size` to nil:
+If the remote file is larger than that, the download will be terminated as soon
+as the `Content-Length` header is received, or the size of downloaded content
+surpasses the maximum size. If you don't want to limit the filesize, you can set
+`:max_size` to `nil`:
 
 ```rb
 plugin :remote_url, max_size: nil
@@ -149,7 +145,7 @@ If you need to download from internal addresses, and the URLs don't come from
 untrusted sources, you can allow private addresses:
 
 ```rb
-plugin :remote_url, max_size: 20*1024*1024, allow_private: true
+plugin :remote_url, allow_private: true
 ```
 
 You can also allow them only for a particular download:
@@ -163,8 +159,8 @@ proxy, because the proxy resolves the host itself.
 
 ## Errors
 
-If download errors, the error is rescued and a validation error is added equal
-to the error message. You can change the default error message:
+If the download fails, the error is rescued and its message is added as a
+validation error. You can change the default error message:
 
 ```rb
 plugin :remote_url, error_message: "download failed"
@@ -175,7 +171,7 @@ plugin :remote_url, error_message: -> (url, error) { I18n.t("errors.download_fai
 
 If you want the file to be downloaded from the URL in the background, you can
 use the [shrine-url] storage which allows you to assign a custom URL as cached
-file ID, and pair that with the `backgrounding` plugin.
+file ID, and pair that with the [`backgrounding`][backgrounding] plugin.
 
 ## File extension
 
@@ -211,7 +207,7 @@ following payload:
 A default log subscriber is added as well which logs these events:
 
 ```
-Remote URL (1550ms) – {:remote_url=>"https://example.com/image.jpg",:download_options=>{},:uploader=>Shrine}
+Remote URL (1550ms) – {remote_url: "https://example.com/image.jpg", download_options: {}, uploader: Shrine}
 ```
 
 You can also use your own log subscriber:
@@ -236,8 +232,7 @@ plugin :remote_url, log_subscriber: nil
 [Down::NetHttp]: https://github.com/janko/down#downnethttp
 [Down::Http]: https://github.com/janko/down#downhttp
 [Down::Httpx]: https://github.com/janko/down#downhttpx
-[net/http]: https://docs.ruby-lang.org/en/master/Net/HTTP.html
 [Private addresses]: #private-addresses
-[SSRF]: https://owasp.org/www-community/attacks/Server_Side_Request_Forgery
-[http.rb]: https://github.com/httprb/http
+[SSRF]: https://community.owasp.org/attacks/Server_Side_Request_Forgery
+[backgrounding]: https://shrinerb.com/docs/plugins/backgrounding
 [shrine-url]: https://github.com/shrinerb/shrine-url

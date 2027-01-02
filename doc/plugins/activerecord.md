@@ -74,21 +74,12 @@ photo.destroy
 photo.image.exists? #=> false
 ```
 
-#### Caveats
-
-Active Record currently has a [bug with transaction callbacks], so if you have
-any "after commit" callbacks, make sure to include Shrine's attachment module
-*after* they have all been defined.
-
 #### Duplicating records
 
-Since a record being created can't yet have a confirmed attachment of its own
-to safely replace, Shrine never deletes the previous file when the attachment
-changes as part of *creating* a record, only when *updating* one. This
-matters most when duplicating a record: `#dup` performs a shallow copy, so a
-duplicated record initially points to the *same* underlying file as the
-original (they'll have the same attached file data), and replacing the
-attachment on the duplicate before it's ever saved won't affect the original:
+A record duplicated with `#dup` initially references the *same* file as the
+original. Shrine doesn't delete the previous file when *creating* a record, so
+replacing the attachment on the duplicate before it's saved won't affect the
+original:
 
 ```rb
 photo  = Photo.create(image: file)
@@ -98,31 +89,10 @@ photo2.update!(image: new_file) # replaces the attachment on `photo2`
 photo.image.exists? #=> true (not affected)
 ```
 
-Once `photo2` has been saved, replacing its attachment again behaves
-normally (the previously attached file is deleted):
-
-```rb
-previous_image = photo2.image
-photo2.update!(image: another_file)
-previous_image.exists? #=> false
-```
-
-Keep in mind this only protects against *replacing* the attachment on create.
-As long as `photo` and `photo2` continue to reference the same underlying
-file (i.e. `photo2` is saved without ever changing its attachment), destroying
-either record will still delete the file the other one references, since
-Shrine has no way of knowing the file is shared:
-
-```rb
-photo2.save! # still references the same file as `photo`
-
-photo2.destroy
-photo.image.exists? #=> false
-```
-
-If you want the duplicated record to have its own independent copy of the
-file from the start, so that destroying either record is also safe, upload a
-new copy explicitly after duplicating:
+However, if the duplicate is saved without changing its attachment, both records
+will reference the same file, and destroying one record (or replacing its
+attachment) will delete the file for the other one as well. To avoid that, give
+the duplicate its own copy of the file:
 
 ```rb
 photo  = Photo.create(image: file)
@@ -154,7 +124,7 @@ class Shrine::Attacher
 end
 ```
 
-#### Skipping Callbacks
+#### Skipping callbacks
 
 If you don't want the attachment module to add any callbacks to your model, you
 can set `:callbacks` to `false`:
@@ -184,7 +154,7 @@ photo.valid?
 photo.errors #=> { image: ["size must not be greater than 10.0 MB"] }
 ```
 
-#### Attachment Presence
+#### Attachment presence
 
 If you want to validate presence of the attachment, you can use Active Record's
 presence validator:
@@ -220,13 +190,13 @@ en:
         photo:
           attributes:
             image:
-              max_size: "must not be larger than %{max_size} bytes"
+              too_large: "must not be larger than %{max} bytes"
               not_image: "must be a common image format"
 ```
 
-#### Skipping Validations
+#### Skipping validations
 
-If don't want the attachment module to merge file validations errors into
+If you don't want the attachment module to merge file validation errors into
 model errors, you can set `:validations` to `false`:
 
 ```rb
@@ -308,8 +278,5 @@ See [persistence] docs for more details.
 [Active Record]: https://guides.rubyonrails.org/active_record_basics.html
 [Attributes API]: https://api.rubyonrails.org/classes/ActiveRecord/Attributes/ClassMethods.html#method-i-attribute
 [model]: https://shrinerb.com/docs/plugins/model
-[callbacks]: https://guides.rubyonrails.org/active_record_callbacks.html
-[bug with transaction callbacks]: https://github.com/rails/rails/issues/14493
 [validation]: https://shrinerb.com/docs/plugins/validation
 [persistence]: https://shrinerb.com/docs/plugins/persistence
-[Replacing]: https://shrinerb.com/docs/attacher#replacing

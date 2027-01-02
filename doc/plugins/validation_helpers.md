@@ -42,7 +42,7 @@ is/is not a member of that list.
 
 ```rb
 validate_mime_type_inclusion %w[image/jpeg image/png image/webp] # file must be a JPEG, PNG or a WEBP image
-validate_mime_type_exclusion %w[application/x-php]               # file must not be a PHP script
+validate_mime_type_exclusion %w[text/x-php]               # file must not be a PHP script
 ```
 
 Instead of `#validate_mime_type_inclusion` you can also use just
@@ -50,7 +50,7 @@ Instead of `#validate_mime_type_inclusion` you can also use just
 
 ### File extension
 
-The `#validate_extension_inclusion`/`#validation_extension_exclusion` methods
+The `#validate_extension_inclusion`/`#validate_extension_exclusion` methods
 accept a list of file extensions, and validate that the `filename` metadata
 value extension is/is not a member of that list.
 
@@ -65,10 +65,10 @@ Instead of `#validate_extension_inclusion` you can also use just
 Since file extension doesn't have to match the type of the file, it's good
 practice to validate both the file extension and the MIME type.
 
-### Image Dimensions
+### Image dimensions
 
-These validations validate `width` and `height` metadata values, which are
-extracted by the `store_dimensions` plugin.
+These methods validate `width` and `height` metadata values, which are extracted
+by the [`store_dimensions`][store_dimensions] plugin.
 
 ```rb
 plugin :store_dimensions
@@ -80,7 +80,7 @@ against decompression attacks.
 #### Width
 
 The `#validate_max_width`/`#validate_min_width` methods accept a width in
-pixels, and validates that the `width` metadata value is not greater/less
+pixels, and validate that the `width` metadata value is not greater/less
 than the specified number:
 
 ```rb
@@ -97,7 +97,7 @@ validate_width 100..5000 # image width must not be greater than 5000px nor less 
 #### Height
 
 The `#validate_max_height`/`#validate_min_height` methods accept a height in
-pixels, and validates that the `height` metadata value is not greater/less
+pixels, and validate that the `height` metadata value is not greater/less
 than the specified number:
 
 ```rb
@@ -111,10 +111,10 @@ You can also use the `#validate_height` method, which combines these two:
 validate_height 100..5000 # image height must not be greater than 5000px nor less than 100px
 ```
 
-#### Width & Height
+#### Width & height
 
 The `#validate_max_dimensions`/`#validate_min_dimensions` methods accept an
-array of width and height in pixels, and validates that the `width` and
+array of width and height in pixels, and validate that the `width` and
 `height` metadata values are not greater/less than the specified numbers:
 
 ```rb
@@ -122,7 +122,7 @@ validate_max_dimensions [5000, 5000] # image dimensions must not be greater than
 validate_min_dimensions [100, 100]   # image dimensions must not be less than 100x100
 ```
 
-You can also use the `#validate_dimensions` methods, which combines these two:
+You can also use the `#validate_dimensions` method, which combines these two:
 
 ```rb
 validate_dimensions [100..5000, 100..5000] # image dimensions must not be greater than 5000x5000 nor less than 100x100
@@ -174,3 +174,4 @@ end
 ```
 
 [validation_helpers]: https://github.com/shrinerb/shrine/blob/master/lib/shrine/plugins/validation_helpers.rb
+[store_dimensions]: https://shrinerb.com/docs/plugins/store_dimensions

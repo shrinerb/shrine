@@ -2,7 +2,7 @@
 title: The Design of Shrine
 ---
 
-*If you want an in-depth walkthrough through the Shrine codebase, see [Notes on
+*If you want an in-depth walkthrough of the Shrine codebase, see the [Notes on
 study of shrine implementation] article by Jonathan Rochkind.*
 
 There are five main types of classes that you deal with in Shrine:
@@ -23,9 +23,9 @@ generation of URLs, deletions and similar. By convention it is namespaced under
 `Shrine::Storage::*`.
 
 ```rb
-filesystem = Shrine::Storage::FileSystem.new("uploads")
+filesystem = Shrine::Storage::FileSystem.new("public", prefix: "uploads")
 filesystem.upload(file, "foo")
-filesystem.url("foo") #=> "uploads/foo"
+filesystem.url("foo") #=> "/uploads/foo"
 filesystem.delete("foo")
 ```
 
@@ -126,7 +126,7 @@ MyUploader::Attacher.superclass     #=> Shrine::Attacher
 MyUploader::Attachment.superclass   #=> Shrine::Attachment
 ```
 
-See [Creating a New Plugin] guide and the [Plugin system of Sequel and Roda]
+See the [Creating a New Plugin] guide and the [Plugin system of Sequel and Roda]
 article for more details on the design of Shrine's plugin system.
 
 ## `Shrine::UploadedFile`
@@ -228,8 +228,8 @@ For more details, see the [Using Attacher] guide and
 ## `Shrine::Attachment`
 
 A `Shrine::Attachment` module provides a convenience model interface around the
-`Shrine::Attacher` object. The `Shrine::Attachment` class is a subclass of
-`Module`, which means that an instance of `Shrine::Attachment` is a module:
+`Shrine::Attacher` object. It's a subclass of `Module`, so its instances are
+modules:
 
 ```rb
 Shrine::Attachment.new(:image).is_a?(Module) #=> true

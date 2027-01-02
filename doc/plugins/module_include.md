@@ -5,6 +5,10 @@ title: Module Include
 The [`module_include`][module_include] plugin allows you to extend Shrine's
 core classes for the given uploader with modules/methods.
 
+> [!WARNING]
+> This plugin is deprecated and will be removed in Shrine 4. Override core
+> classes directly instead, see the [upgrading guide][upgrading].
+
 ```rb
 plugin :module_include
 ```
@@ -26,14 +30,7 @@ attachment_module do
 
     name = attachment_name
 
-    define_method :"#{name}_size" do |version|
-      attachment = send(name)
-      if attachment.is_a?(Hash)
-        attachment[version].size
-      elsif attachment
-        attachment.size
-      end
-    end
+    define_method(:"#{name}_size") { send(name)&.size }
   end
 end
 ```
@@ -42,3 +39,4 @@ The above defines an additional `#<attachment>_size` method on the attachment
 module, which is what is included in your model.
 
 [module_include]: https://github.com/shrinerb/shrine/blob/master/lib/shrine/plugins/module_include.rb
+[upgrading]: https://shrinerb.com/docs/upgrading-to-3#module-include

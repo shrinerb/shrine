@@ -37,15 +37,19 @@ configured differently depending on the types of files you're uploading:
 
 ```rb
 class ImageUploader < Shrine
+  plugin :add_metadata
+
   add_metadata :exif do |io|
-    MiniMagick::Image.new(io).exif
+    Shrine.with_file(io) { |file| MiniMagick::Image.new(file.path).exif }
   end
 end
 ```
 ```rb
 class VideoUploader < Shrine
+  plugin :add_metadata
+
   add_metadata :duration do |io|
-    FFMPEG::Movie.new(io.path).duration
+    Shrine.with_file(io) { |file| FFMPEG::Movie.new(file.path).duration }
   end
 end
 ```
@@ -63,7 +67,7 @@ Refile.attachment_url(@photo, :image) #=> "/attachments/cache/50dfl833lfs0gfh.jp
 @photo.image.url #=> "https://my-bucket.s3.amazonaws.com/cache/50dfl833lfs0gfh.jpg"
 ```
 
-If you're using storage which don't expose files over URL (e.g. a database
+If you're using a storage which doesn't expose files over URL (e.g. a database
 storage), or you want to secure your downloads, you can also serve files
 through your app using the [`download_endpoint`][download_endpoint] plugin.
 
@@ -80,7 +84,7 @@ columns:
 Shrine, on the other hand, saves all uploaded file data into a single
 `<attachment>_data` column:
 
-```rb
+```json
 {
   "id": "path/to/image.jpg",
   "storage": "store",
@@ -133,7 +137,7 @@ Rails.application.routes.draw do
 end
 ```
 
-Shrine also support eager processing using the [`derivatives`][derivatives]
+Shrine also supports eager processing using the [`derivatives`][derivatives]
 plugin.
 
 ### Validation
@@ -153,6 +157,7 @@ make the validation conditional:
 
 ```rb
 class ImageUploader < Shrine
+  plugin :store_dimensions
   plugin :validation_helpers
 
   Attacher.validate do
@@ -181,13 +186,12 @@ uploading files and generating presigns.
 Shrine.plugin :upload_endpoint
 Shrine.upload_endpoint(:cache) # Rack app that uploads files to specified storage
 
-Shrine.plugin :upload_endpoint
+Shrine.plugin :presign_endpoint
 Shrine.presign_endpoint(:cache) # Rack app that generates presigns for specified storage
 ```
 
-While Refile ships with a plug-and-play JavaScript for direct uploads, Shrine
-instead adopts [Uppy], a modern and modular JavaScript file upload library that
-happens to integrate well with Shrine.
+While Refile ships with plug-and-play JavaScript for direct uploads, with Shrine
+it's recommended to use [Uppy].
 
 ### Multiple uploads
 
@@ -298,7 +302,7 @@ remove_column :photos, :image_content_type
 
 #### `.cache`, `.store`, `.backends`
 
-Shrine calles these "storages", and it doesn't have special accessors for
+Shrine calls these "storages", and it doesn't have special accessors for
 `:cache` and `:store`:
 
 ```rb
@@ -336,7 +340,7 @@ Shrine.logger
 
 ```rb
 class ImageUploader < Shrine
-  plugin :derivatives
+  plugin :derivation_endpoint, secret_key: "<YOUR SECRET KEY>"
 
   derivation :thumbnail do |file, width, height|
     # ...
@@ -349,11 +353,11 @@ end
 Shrine defines validations on the uploader class level:
 
 ```rb
-class MyUploader < Shrine
+class ImageUploader < Shrine
   plugin :validation_helpers
 
   Attacher.validate do
-    validate_max_size 5*1024*1024
+    validate_mime_type %w[image/jpeg image/png image/webp]
   end
 end
 ```
@@ -483,11 +487,11 @@ end
 
 #### `remote_<attachment>_url`
 
-Shrine comes with a `remote_url` plugin which adds the same
+Shrine comes with a `remote_url` plugin which adds an equivalent
 `#<attachment>_remote_url` method to the model.
 
 ```rb
-Shrine.plugin :remote_url
+Shrine.plugin :remote_url, max_size: 20*1024*1024
 ```
 ```rb
 form_for @user do |form|

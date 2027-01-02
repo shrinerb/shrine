@@ -13,7 +13,7 @@ plugin :store_dimensions
 ## Metadata
 
 The dimensions are stored as "width" and "height" metadata values on the
-Shrine::UploadedFile object. For convenience the plugin also adds `#width`,
+`Shrine::UploadedFile` object. For convenience the plugin also adds `#width`,
 `#height` and `#dimensions` reader methods.
 
 ```rb
@@ -81,9 +81,8 @@ Shrine.dimensions_analyzers[:fastimage].call(io) #=> [300, 400] (calls a built-i
 
 ### Disabling auto-extraction
 
-If you want to use the dimensions extraction methods but not automatically
-extract dimensions on upload, you can setup this plugin with the
-`auto_extraction: false` option.
+If you want to use the methods for extracting dimensions, but not automatically
+extract dimensions on upload, you can set `:auto_extraction` to `false`:
 
 ```rb
 plugin :store_dimensions, auto_extraction: false
@@ -117,7 +116,7 @@ plugin :instrumentation
 plugin :store_dimensions
 ```
 
-Extracting metadata will send a `image_dimensions.shrine` event with the
+Extracting dimensions will trigger an `image_dimensions.shrine` event with the
 following payload:
 
 | Key         | Description                            |
@@ -128,7 +127,7 @@ following payload:
 A default log subscriber is added as well which logs these events:
 
 ```
-Image Dimensions (108ms) – {:io=>File, :uploader=>Shrine}
+Image Dimensions (108ms) – {io: File, uploader: Shrine}
 ```
 
 You can also use your own log subscriber:

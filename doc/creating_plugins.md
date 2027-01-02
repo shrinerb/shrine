@@ -3,12 +3,11 @@ id: creating-plugins
 title: Writing a Plugin
 ---
 
-Shrine has a lot of plugins built-in, but you can use Shrine's plugin system to
-create your own.
+Apart from using Shrine's built-in plugins, you can also create your own.
 
 ## Definition
 
-Simply put, a plugin is a module:
+A plugin is a module:
 
 ```rb
 module MyPlugin
@@ -18,8 +17,7 @@ end
 Shrine.plugin MyPlugin
 ```
 
-If you would like to load plugins with a symbol (like you already do with
-plugins that ship with Shrine), you need to put the plugin in
+If you would like to load the plugin with a symbol, you need to put it in
 `shrine/plugins/my_plugin.rb` in your load path and register it:
 
 ```rb
@@ -40,8 +38,7 @@ Shrine.plugin :my_plugin
 
 ## Methods
 
-The way to make plugins actually extend Shrine's core classes is by defining
-special modules inside the plugin. Here's a list of all "special" modules:
+Plugins extend Shrine's core classes by defining special modules:
 
 ```rb
 InstanceMethods        # gets included into `Shrine`
@@ -65,6 +62,7 @@ module MyPlugin
       result = super
       duration = Time.now - time
       puts "Upload duration: #{duration}s"
+      result
     end
   end
 end
@@ -74,9 +72,8 @@ Notice that we can call `super` to get the original behaviour.
 
 ## Configuration
 
-You'll likely want to make your plugin configurable. You can do that by
-overriding the `.configure` class method and storing received options into
-`Shrine.opts`:
+You can make your plugin configurable by defining a `.configure` class method
+and storing received options into `Shrine.opts`:
 
 ```rb
 module MyPlugin

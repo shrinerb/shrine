@@ -2,28 +2,21 @@
 title: Advantages of Shrine
 ---
 
-There are many existing file upload solutions for Ruby out there. This guide
-will attempt to cover some of the main advantages that Shrine offers compared
-to these alternatives.
-
-For a more direct comparison with specific file attachment libraries, there are
-more specialized guides for [CarrierWave], [Paperclip], and [Refile] users.
+This guide covers the main advantages that Shrine offers compared to other file
+upload solutions for Ruby. For a more direct comparison, there are specialized
+guides for [CarrierWave], [Paperclip], and [Refile] users.
 
 ## Generality
 
 Many alternative file upload solutions are coupled to either Rails (Active
-Storage) or Active Record itself (Paperclip, Dragonfly). This is not ideal, as
-Rails-specific solutions fragment the Ruby community between developers that
-use Rails and developers that don't. There are many great web frameworks
-([Sinatra], [Roda], [Cuba], [Hanami], [Grape]) and persistence libraries
-([Sequel], [ROM], [Hanami::Model]) out there that people use instead of Rails
-and Active Record.
+Storage) or Active Record itself (Paperclip, Dragonfly), leaving out people who
+use other web frameworks ([Sinatra], [Roda], [Hanami], [Grape]) and persistence
+libraries ([Sequel], [ROM]).
 
-Shrine, on the other hand, doesn't make any assumptions about which web
-framework or persistence library you're using. Any web-specific functionality
-is implemented on top of [Rack], the Ruby web server interface that powers all
-the popular Ruby web frameworks (including Rails). The integrations for
-specific ORMs are provided as plugins.
+Shrine doesn't make any assumptions about which web framework or persistence
+library you're using. Any web-specific functionality is implemented on top of
+[Rack], so it works with any Ruby web framework (including Rails). The
+integrations for specific ORMs are provided as plugins.
 
 ```rb
 # Rack-based plugins
@@ -71,9 +64,7 @@ integrating new storages and persistence libraries as easy as possible.
 ## Modularity
 
 Shrine uses a [plugin system] that allows you to pick and choose the features
-that you want. Moreover, you'll only be loading code for the features you've
-selected, which means that Shrine will generally load much faster than the
-alternatives.
+that you want, and only the code for those features gets loaded.
 
 ```rb
 Shrine.plugin :instrumentation
@@ -111,7 +102,7 @@ dependencies – [Down] and [ContentDisposition] – which are loaded only by
 components that need them. Some Shrine plugins also require additional
 dependencies, but you only need to load them if you're using those plugins.
 
-Moreover, Shrine often gives you the ability choose between multiple
+Moreover, Shrine often gives you the ability to choose between multiple
 alternative dependencies for doing the same task. For example, the
 `determine_mime_type` plugin allows you to choose between the [`file`] command,
 [FileMagic], [FastImage], [MimeMagic], or [Marcel] gem for determining the MIME
@@ -125,9 +116,8 @@ Shrine.plugin :store_dimensions,    analyzer: :mini_magick
 
 ## Inheritance
 
-Shrine is designed to handle any types of files. If you're accepting uploads of
-multiple types of files, such as videos and images, chances are that the logic
-for handling them will differ:
+If you're accepting uploads of multiple types of files, such as videos and
+images, chances are that the logic for handling them will differ:
 
 * small images can be processed on-the-fly, but large files should be processed in a background job
 * you might want to store different files to different storage services (images, documents, audios, videos)
@@ -138,7 +128,7 @@ features you want all uploaders to share, their plugins can be loaded globally,
 while other plugins you can load only for selected uploaders.
 
 ```rb
-# loaded for all plugins
+# loaded for all uploaders
 Shrine.plugin :activerecord
 Shrine.plugin :instrumentation
 ```
@@ -203,55 +193,20 @@ photo.image.derivation_url(:thumbnail, 600, 400)
 #=> ".../thumbnail/600/400/eyJpZCI6ImZvbyIsInN0b3JhZ2UiOiJzdG9yZSJ9?signature=..."
 ```
 
-### ImageMagick
+### Image processing
 
 Many file attachment libraries, such as CarrierWave, Paperclip, Dragonfly and
-Refile, implement their own image processing macros. Rather than building yet
-another in-house implementation, a general purpose **[ImageProcessing]** gem
-was created instead, which works great with Shrine.
-
-```rb
-require "image_processing/mini_magick"
-
-thumbnail = ImageProcessing::MiniMagick
-  .source(image)
-  .resize_to_limit(400, 400)
-  .call # convert input.jpg -auto-orient -resize 400x400> -sharpen 0x1 output.jpg
-
-thumbnail #=> #<Tempfile:/var/folders/.../image_processing20180316-18446-1j247h6.jpg>
-```
-
-It takes care of many details for you, such as [auto orienting] the input image
-and applying [sharpening] to resized images. It also has support for
-[libvips](#libvips).
-
-### libvips
-
-**[libvips]** is a full-featured image processing library like ImageMagick,
-with [great performance characteristics][libvips performance]. It's often
-**multiple times faster** than ImageMagick, and also has lower memory usage.
-For more details, see [Why is libvips quick].
-
-The ImageProcessing gem provides libvips support as an alternative
-`ImageProcessing::Vips` backend, sharing the same API as the
-`ImageProcessing::MiniMagick` backend.
-
-```rb
-require "image_processing/vips"
-
-# this now generates the thumbnail using libvips
-ImageProcessing::Vips
-  .source(image)
-  .resize_to_limit!(400, 400)
-```
+Refile, implement their own image processing macros. With Shrine you can use
+the general purpose **[ImageProcessing]** gem instead, which supports both
+ImageMagick and **[libvips]** with a shared API. The latter is often [multiple
+times faster][libvips performance] and uses less memory.
 
 ### Other processors
 
-In contrast to most file attachment libraries, file processing in Shrine is
-just a functional transformation, where you receive the source file on the
-input and return processed files on the output. This makes it easier to use
-custom processing tools and encourages building generic processors that can be
-reused outside of Shrine.
+File processing in Shrine is just a functional transformation, where you
+receive the source file on the input and return processed files on the output.
+This makes it easy to use custom processing tools, and to write processors that
+can be reused outside of Shrine.
 
 Here is an example of transcoding videos using the [streamio-ffmpeg] gem:
 
@@ -293,10 +248,10 @@ default, you can also extract [image dimensions][store_dimensions], or your own
 class ImageUploader < Shrine
   plugin :determine_mime_type # mime_type
   plugin :store_dimensions    # width & height
+  plugin :add_metadata
 
   add_metadata :resolution do |io|
-    image = MiniMagick::Image.new(io.path)
-    image.resolution
+    Shrine.with_file(io) { |file| MiniMagick::Image.new(file.path).resolution }
   end
 end
 ```
@@ -315,22 +270,25 @@ photo.image.metadata #=>
 
 ## Validation
 
-For file validations there are [built-in validators][validation_helpers], but
-you can also just use plain Ruby code:
+For [file validation][validation] there are [built-in
+validators][validation_helpers], but you can also just use plain Ruby code:
 
 ```rb
 class ImageUploader < Shrine
   plugin :validation_helpers
+  plugin :store_dimensions
 
   Attacher.validate do
     validate_max_size 10*1024*1024
     validate_extension %w[jpg jpeg png webp]
 
-    if validate_mime_type %W[image/jpeg image/png image/webp]
+    if validate_mime_type %w[image/jpeg image/png image/webp]
       validate_max_dimensions [5000, 5000]
 
-      unless ImageProcessing::MiniMagick.valid_image?(file.download.path)
-        error << "seems to be corrupted"
+      file.download do |tempfile|
+        unless ImageProcessing::MiniMagick.valid_image?(tempfile)
+          errors << "seems to be corrupted"
+        end
       end
     end
   end
@@ -341,14 +299,14 @@ end
 
 In most file upload solutions, support for background processing was an
 afterthought, which resulted in complex and unreliable implementations. Shrine
-was designed with backgrounding feature in mind from day one. It is supported
-via the [`backgrounding`][backgrounding] plugin and can be used with [any
+was designed with backgrounding in mind from day one, supporting it via the
+[`backgrounding`][backgrounding] plugin, which can be used with [any
 backgrounding library][backgrounding libraries].
 
 ```rb
 Shrine.plugin :backgrounding
 Shrine::Attacher.promote_block do
-  PromoteJob.perform_async(self.class.name, record.class.name, record.id, name, file_data)
+  PromoteJob.perform_async(self.class.name, record.class.name, record.id, name.to_s, file_data)
 end
 ```
 ```rb
@@ -382,19 +340,13 @@ photo.image(:large) #=> #<Shrine::UploadedFile> (processing has finished)
 
 ## Direct Uploads
 
-For client side uploads, Shrine adopts **[Uppy]**, a modern JavaScript file
-upload library. This gives the developer a lot more power in customizing the
-user experience compared to a custom JavaScript solution implemented by Refile
-and Active Storage.
+For client side uploads, Shrine relies on **[Uppy]**, which gives you a lot more
+power in customizing the user experience compared to custom JavaScript solutions
+of Refile and Active Storage.
 
-Uppy supports direct uploads to [AWS S3][Uppy AwsS3] or to a [custom
-endpoint][Uppy XHRUpload]. It also supports **resumable** uploads, either
-[directly to S3][Uppy AwsS3 multipart] or via the [tus protocol][tus]. For the
-UI you can choose from various components, ranging from a simple [status
-bar][Uppy StatusBar] to a full-featured [dashboard][Uppy Dashboard].
-
-Shrine provides server side components for each type of upload. They are built
-on top of Rack, so that they can be used with any Ruby web framework.
+Uppy supports direct uploads to your app or to AWS S3, as well as **resumable**
+uploads, either directly to S3 or via the [tus protocol][tus]. Shrine provides
+Rack components for each type of upload:
 
 | Uppy                                      | Shrine                                   |
 | :---                                      | :-----                                   |
@@ -404,32 +356,25 @@ on top of Rack, so that they can be used with any Ruby web framework.
 | [Tus][Uppy Tus]                           | [`tus-ruby-server`][tus-ruby-server]     |
 
 [Rack]: https://rack.github.io
-[Sinatra]: http://sinatrarb.com
-[Roda]: http://roda.jeremyevans.net
-[Cuba]: http://cuba.is
-[Hanami]: http://hanamirb.org
+[Sinatra]: https://sinatrarb.com
+[Roda]: https://roda.jeremyevans.net
+[Hanami]: https://hanakai.org/hanami
 [Grape]: https://github.com/ruby-grape/grape
-[Sequel]: http://sequel.jeremyevans.net
-[ROM]: http://rom-rb.org
-[Hanami::Model]: https://github.com/hanami/model
+[Sequel]: https://sequel.jeremyevans.net
+[ROM]: https://hanakai.org/rom
 [plugin system]: https://janko.io/the-plugin-system-of-sequel-and-roda/
 [Down]: https://github.com/janko/down
 [ContentDisposition]: https://github.com/shrinerb/content_disposition
-[`file`]: http://linux.die.net/man/1/file
+[`file`]: https://linux.die.net/man/1/file
 [FileMagic]: https://github.com/blackwinter/ruby-filemagic
 [FastImage]: https://github.com/sdsykes/fastimage
-[MimeMagic]: https://github.com/minad/mimemagic
-[Marcel]: https://github.com/basecamp/marcel
-[mime-types]: https://github.com/mime-types/ruby-mime-types
-[mini_mime]: https://github.com/discourse/mini_mime
+[MimeMagic]: https://github.com/mimemagicrb/mimemagic
+[Marcel]: https://github.com/rails/marcel
 [MiniMagick]: https://github.com/minimagick/minimagick
 [ruby-vips]: https://github.com/libvips/ruby-vips
 [god objects]: https://en.wikipedia.org/wiki/God_object
 [ImageProcessing]: https://github.com/janko/image_processing
-[auto orienting]: https://www.imagemagick.org/script/command-line-options.php#auto-orient
-[sharpening]: https://photography.tutsplus.com/tutorials/what-is-image-sharpening--cms-26627
-[libvips]: http://libvips.github.io/libvips/
-[Why is libvips quick]: https://github.com/libvips/libvips/wiki/Why-is-libvips-quick
+[libvips]: https://www.libvips.org/
 [metadata]: https://shrinerb.com/docs/metadata
 [store_dimensions]: https://shrinerb.com/docs/plugins/store_dimensions
 [add_metadata]: https://shrinerb.com/docs/plugins/add_metadata
@@ -442,13 +387,10 @@ on top of Rack, so that they can be used with any Ruby web framework.
 [Uppy Tus]: https://uppy.io/docs/tus/
 [Uppy AwsS3 multipart]: https://uppy.io/docs/aws-s3/#shouldusemultipartfile
 [tus]: https://tus.io
-[Uppy StatusBar]: https://uppy.io/docs/status-bar/
-[Uppy Dashboard]: https://uppy.io/docs/dashboard/
 [tus-ruby-server]: https://github.com/janko/tus-ruby-server
 [uppy-s3_multipart]: https://github.com/janko/uppy-s3_multipart
 [backgrounding]: https://shrinerb.com/docs/plugins/backgrounding
 [backgrounding libraries]: https://github.com/shrinerb/shrine/wiki/Backgrounding-Libraries
-[Down streaming]: https://github.com/janko/down#streaming
 [validation_helpers]: https://shrinerb.com/docs/plugins/validation_helpers
 [derivatives]: https://shrinerb.com/docs/plugins/derivatives
 [derivation_endpoint]: https://shrinerb.com/docs/plugins/derivation_endpoint

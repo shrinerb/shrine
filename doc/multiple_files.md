@@ -6,16 +6,14 @@ title: Multiple Files
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-There are times when you want to allow users to attach multiple files to a
-single resource, like an album having many photos or a playlist having many
-songs. Some file attachment libraries provide a special interface for multiple
-attachments, but Shrine doesn't have one, because it's more flexible to use
-the "nested attributes" feature of your ORM directly to implement this.
+Some file attachment libraries provide a special interface for attaching
+multiple files to a single record. Shrine doesn't have one, because it's more
+flexible to use the "nested attributes" feature of your ORM directly.
 
-The basic idea is to create a separate table that will have a many-to-one
-relationship with the main table, and files will be attached on the records in
-the new table. That way each record from the main table can implicitly have
-multiple attachments through the associated records.
+The basic idea is to create a separate table that has a many-to-one relationship
+with the main table, and attach files to records in the new table. That way each
+record from the main table can have multiple attachments through the associated
+records.
 
 ```
 album1
@@ -49,21 +47,19 @@ Album.create(
 )
 ```
 
-This design gives you the greatest flexibility, allowing you to support:
+This design allows you to support:
 
 * adding new attachments
 * updating existing attachments
 * removing existing attachments
 * sorting attachments (via a separate position column)
-* having additional fields on attachments (e.g. captions, votes, number of downloads etc.)
-* expanding this to be "many-to-many" relation (e.g. create different playlists from a list of songs, etc)
-* ...
+* having additional fields on attachments (captions, votes, number of downloads etc.)
+* expanding this to a "many-to-many" relation (e.g. different playlists from a list of songs)
 
 ## How to Implement
 
-For the rest of this guide, we will use the example where we have "albums" that
-can have multiple "photos" in it. The main table is the albums table and the
-files (or attachments) table will be the photos table.
+The rest of this guide uses the example of "albums" that can have multiple
+"photos".
 
 ### 1. Create the main resource and attachment table
 
@@ -96,7 +92,7 @@ end
 <TabItem value="activerecord" label="Active Record">
 
 ```rb
-class CreateAlbumsAndPhotos < ActiveRecord::Migration
+class CreateAlbumsAndPhotos < ActiveRecord::Migration[8.1]
   def change
     create_table :albums do |t|
       t.string     :title
@@ -141,10 +137,9 @@ end
 
 ### 2. Declare nested attributes
 
-Using nested attributes is the easiest way to implement any dynamic
-"one-to-many" association. In the Album model we'll declare a one-to-many
-relationship to the photos table, and allow it to directly accept attributes
-for the associated photo records by enabling nested attributes:
+In the Album model we'll declare a one-to-many relationship to the photos table,
+and allow it to directly accept attributes for the associated photo records by
+enabling nested attributes:
 
 <Tabs>
 <TabItem value="sequel" label="Sequel">
@@ -218,7 +213,7 @@ end
 <TabItem value="forme" label="Forme">
 
 ```rb
-form @album, action: "/photos", enctype: "multipart/form-data" do |f|
+form @album, action: "/albums", enctype: "multipart/form-data" do |f|
   f.input :title
   f.subform :photos do # adds new `album[photos_attributes]` parameter
     f.input :image,   type: :hidden, value: f.obj.cached_image_data
@@ -233,17 +228,15 @@ end
 </TabItem>
 </Tabs>
 
-In your controller you should still be able to assign all the attributes to the
-album, just remember to whitelist the new parameter for the nested attributes,
-in this case `album[photos_attributes]`.
+In your controller, remember to permit the new parameter for the nested
+attributes, in this case `album[photos_attributes]`.
 
 ### 4a. Form upload
 
 If you would like to avoid writing JavaScript, you can have selected files
 uploaded via the form, and then in your controller you can assign them in the
 format of nested attributes. You'll want to merge these newly uploaded photos
-with the existing photos params that will come from the nested form fields.
-This could look something like this:
+with the existing photos params that will come from the nested form fields:
 
 ```rb
 # In your controller:
@@ -253,7 +246,7 @@ new_photos_attributes = params[:files].inject({}) do |hash, file|
   hash.merge!(SecureRandom.hex => { image: file })
 end
 
-# merge new photos attributes with existing (`album_params` is whitelisted `params[:album]`)
+# merge new photos attributes with existing (`album_params` is permitted `params[:album]`)
 photos_attributes = album_params[:photos_attributes].to_h.merge(new_photos_attributes)
 album_attributes  = album_params.merge(photos_attributes: photos_attributes)
 
@@ -261,9 +254,8 @@ album_attributes  = album_params.merge(photos_attributes: photos_attributes)
 Album.create(album_attributes)
 ```
 
-In this case you need to make sure your form tag has
-`enctype="multipart/form-data"` attributes specified, otherwise form upload
-won't succeed.
+In this case you need to make sure your form tag has the
+`enctype="multipart/form-data"` attribute.
 
 ### 4b. Direct upload
 
@@ -334,29 +326,18 @@ class Album < ActiveRecord::Base
   validates_associated :photos
 end
 ```
+
 </TabItem>
 </Tabs>
 
-Note that by default only metadata set on the client side will be available for
-validations. Shrine will not automatically run metadata extraction for directly
-uploaded files, as this would require (at least partially) downloading each
-file from storage, which could be an unwanted performance penalty. If you want
-metadata to be extracted on the server side, you can load the
-`restore_cached_data` plugin which will make metadata extraction run on
-assignment, or you can extract the metadata manually (e.g. in a background job)
-using the `refresh_metadata` plugin.
+Note that for directly uploaded files only metadata set on the client side will
+be available for validations by default. See [Extracting Metadata][metadata
+direct uploads] for how to extract it on the server side.
 
-### Conclusion
-
-Now we have a simple interface for accepting multiple attachments, which
-internally uses the nested attributes feature of your ORM to create multiple
-associated records, each with a single attachment. After creation you can also
-add new attachments, or update and delete existing ones, which the nested
-attributes feature gives you for free.
-
-[`Sequel::Model.nested_attributes`]: http://sequel.jeremyevans.net/rdoc-plugins/classes/Sequel/Plugins/NestedAttributes.html
-[`ActiveRecord::Base.accepts_nested_attributes_for`]: http://api.rubyonrails.org/classes/ActiveRecord/NestedAttributes/ClassMethods.html
-[`Mongoid::Document.accepts_nested_attributes_for`]: https://docs.mongodb.com/mongoid/master/tutorials/mongoid-nested-attributes/
+[`Sequel::Model.nested_attributes`]: https://sequel.jeremyevans.net/rdoc-plugins/classes/Sequel/Plugins/NestedAttributes.html
+[`ActiveRecord::Base.accepts_nested_attributes_for`]: https://api.rubyonrails.org/classes/ActiveRecord/NestedAttributes/ClassMethods.html
+[`Mongoid::Document.accepts_nested_attributes_for`]: https://www.mongodb.com/docs/mongoid/current/data-modeling/nested-attributes/
+[metadata direct uploads]: https://shrinerb.com/docs/metadata#direct-uploads
 [`upload_endpoint`]: https://shrinerb.com/docs/plugins/upload_endpoint
 [`presign_endpoint`]: https://shrinerb.com/docs/plugins/presign_endpoint
 [Uppy]: https://uppy.io

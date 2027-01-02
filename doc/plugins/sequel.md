@@ -2,8 +2,8 @@
 title: Sequel
 ---
 
-The [`sequel`][sequel] plugin adds [Sequel] integration to the attachment
-interface. It is built on top of the [`model`][model] plugin.
+The [`sequel`][sequel] plugin adds [Sequel][Sequel gem] integration to the
+attachment interface. It is built on top of the [`model`][model] plugin.
 
 ```rb
 Shrine.plugin :sequel
@@ -19,7 +19,7 @@ Including a `Shrine::Attachment` module into a `Sequel::Model` subclass will:
 
 ```rb
 class Photo < Sequel::Model # has `image_data` column
-  include ImageUploader::Attachment(:image) # adds methods, callbacks & validations
+  include ImageUploader::Attachment(:image) # adds methods, hooks & validations
 end
 ```
 ```rb
@@ -65,7 +65,7 @@ After a record is destroyed and the transaction is committed,
 file if any.
 
 ```rb
-photo = Photo.find(photo_id)
+photo = Photo.with_pk!(photo_id)
 photo.image #=> #<Shrine::UploadedFile>
 photo.image.exists? #=> true
 
@@ -75,8 +75,7 @@ photo.image.exists? #=> false
 
 #### Overriding hooks
 
-You can override any of the following attacher methods to modify callback
-behaviour:
+You can override any of the following attacher methods to modify hook behaviour:
 
 * `Attacher#sequel_before_save`
 * `Attacher#sequel_after_save`
@@ -91,7 +90,7 @@ class Shrine::Attacher
 end
 ```
 
-#### Skipping Hooks
+#### Skipping hooks
 
 If you don't want the attachment module to add any hooks to your model, you can
 set `:hooks` to `false`:
@@ -102,53 +101,26 @@ plugin :sequel, hooks: false
 
 #### Duplicating records
 
-Since a record being created can't yet have a confirmed attachment of its own
-to safely replace, Shrine never deletes the previous file when the attachment
-changes as part of *creating* a record, only when *updating* one.
-
-Note that Sequel's `#dup`/`#clone`, unlike Active Record's, don't reset the
-primary key or persistence state — a duplicated record still refers to the
-*same* row, so saving it just updates that row rather than inserting a new
-one. There's only ever one row here, so there's nothing to protect:
+A record created from values of another record initially references the *same*
+file as the original. Shrine doesn't delete the previous file when *creating* a
+record, so replacing the attachment on the duplicate before it's saved won't
+affect the original:
 
 ```rb
 photo  = Photo.create(image: file)
-photo2 = photo.dup # `photo2` refers to the same row as `photo`
-
-photo2.update(image: new_file)
-photo.image.exists? #=> false (the row now has `new_file`, so this is expected)
-```
-
-The common way to duplicate a record in Sequel is instead to construct a new
-one from the original's values, which *does* produce a genuinely new,
-unpersisted row, and so *is* protected:
-
-```rb
 photo2 = Photo.new(photo.values.except(:id))
 
-photo2.update(image: new_file)
+photo2.update(image: new_file) # replaces the attachment on `photo2`
 photo.image.exists? #=> true (not affected)
 ```
 
-Keep in mind this only protects against *replacing* the attachment on create.
-As long as `photo` and `photo2` continue to reference the same underlying
-file (i.e. `photo2` is saved without ever changing its attachment),
-destroying either record will still delete the file the other one
-references, since Shrine has no way of knowing the file is shared:
+However, if the duplicate is saved without changing its attachment, both records
+will reference the same file, and destroying one record (or replacing its
+attachment) will delete the file for the other one as well. To avoid that, give
+the duplicate its own copy of the file:
 
 ```rb
-photo2.save # still references the same file as `photo`
-
-photo2.destroy
-photo.image.exists? #=> false
-```
-
-If you want `photo2` to have its own independent copy of the file from the
-start, so that destroying either record is also safe, upload a new copy
-explicitly:
-
-```rb
-photo2 = Photo.new(photo.values.reject { |k, _| k == :id })
+photo2 = Photo.new(photo.values.except(:id))
 photo2.image_attacher.set(nil)
 photo2.image_attacher.attach(photo.image, storage: photo.image.storage_key)
 photo2.save
@@ -178,7 +150,7 @@ photo.valid?
 photo.errors #=> { image: ["size must not be greater than 10.0 MB"] }
 ```
 
-#### Attachment Presence
+#### Attachment presence
 
 If you want to validate presence of the attachment, you can use Sequel's
 presence validator:
@@ -194,9 +166,9 @@ class Photo < Sequel::Model
 end
 ```
 
-#### Skipping Validations
+#### Skipping validations
 
-If don't want the attachment module to merge file validations errors into
+If you don't want the attachment module to merge file validation errors into
 model errors, you can set `:validations` to `false`:
 
 ```rb
@@ -242,7 +214,7 @@ The following persistence methods are added to `Shrine::Attacher`:
 See [persistence] docs for more details.
 
 [sequel]: https://github.com/shrinerb/shrine/blob/master/lib/shrine/plugins/sequel.rb
-[Sequel]: https://sequel.jeremyevans.net/
+[Sequel gem]: https://sequel.jeremyevans.net/
 [model]: https://shrinerb.com/docs/plugins/model
 [validation]: https://shrinerb.com/docs/plugins/validation
 [persistence]: https://shrinerb.com/docs/plugins/persistence

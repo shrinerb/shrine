@@ -33,6 +33,18 @@ Attacher.default_url do |**options|
 end
 ```
 
+If you're using the [`derivatives`][derivatives] plugin, the name of a missing
+derivative will be passed in as the `:derivative` option:
+
+```rb
+user.avatar_url(:small)
+```
+```rb
+Attacher.default_url do |derivative: nil, **|
+  derivative #=> :small
+end
+```
+
 The default URL block is evaluated in the context of an instance of
 `Shrine::Attacher`.
 
@@ -40,7 +52,7 @@ The default URL block is evaluated in the context of an instance of
 Attacher.default_url do |**options|
   self    #=> #<Shrine::Attacher>
 
-  file    #=> #<Shrine::UploadedFile>
+  file    #=> nil
   name    #=> :avatar
   record  #=> #<User>
   context #=> { ... }
@@ -62,3 +74,4 @@ attacher.url #=> "https://example.com/avatar/missing.jpg"
 ```
 
 [default_url]: https://github.com/shrinerb/shrine/blob/master/lib/shrine/plugins/default_url.rb
+[derivatives]: https://shrinerb.com/docs/plugins/derivatives

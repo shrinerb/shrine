@@ -7,12 +7,12 @@ Shrine is a toolkit for handling file attachments in Ruby applications. Some hig
 * **Modular design** – the [plugin system] allows you to load only the functionality you need
 * **Memory friendly** – streaming uploads and [downloads][Retrieving Uploads] make it work great with large files
 * **Cloud storage** – store files on [disk][FileSystem], [AWS S3][S3], [Google Cloud][GCS], [Cloudinary] and others
-* **Persistence integrations** – works with [Sequel], [ActiveRecord], [ROM], [Hanami] and [Mongoid] and others
+* **Persistence integrations** – works with [Sequel], [ActiveRecord], [ROM], [Hanami], [Mongoid] and others
 * **Flexible processing** – generate thumbnails [eagerly] or [on-the-fly] using [ImageMagick] or [libvips]
 * **Metadata validation** – [validate files][validation] based on [extracted metadata][metadata]
 * **Direct uploads** – upload asynchronously [to your app][simple upload] or [to the cloud][presigned upload] using [Uppy]
 * **Resumable uploads** – make large file uploads [resumable][resumable upload] on [S3][uppy-s3_multipart] or [tus][tus-ruby-server]
-* **Background jobs** – built-in support for [background processing][backgrounding] that supports [any backgrounding library][Backgrounding Libraries]
+* **Background jobs** – move processing and promotion [into the background][backgrounding] with [any backgrounding library][Backgrounding Libraries]
 
 If you're curious how it compares to other file attachment libraries, see the
 [Advantages of Shrine]. Otherwise, follow along with the **[Getting Started
@@ -20,13 +20,12 @@ guide]**.
 
 ## Links
 
-| Resource                   | URL                                                                                      |
-| :----------------          | :-----------------------------------------------------------------------------           |
-| Website & Documentation    | [shrinerb.com](https://shrinerb.com)                                                     |
-| Demo code                  | [Roda][roda demo] / [Rails][rails demo]                                                  |
-| Wiki                       | [github.com/shrinerb/shrine/wiki](https://github.com/shrinerb/shrine/wiki)               |
-| Discussion forum           | [github.com/shrinerb/shrine/discussions](https://github.com/shrinerb/shrine/discussions) |
-| Alternate Discussion forum | [discourse.shrinerb.com](https://discourse.shrinerb.com)                                 |
+| Resource                | URL                                                                                      |
+| :-------                | :--                                                                                      |
+| Website & Documentation | [shrinerb.com](https://shrinerb.com)                                                     |
+| Demo code               | [Roda][roda demo] / [Rails][rails demo]                                                  |
+| Wiki                    | [github.com/shrinerb/shrine/wiki](https://github.com/shrinerb/shrine/wiki)               |
+| Discussion forum        | [github.com/shrinerb/shrine/discussions](https://github.com/shrinerb/shrine/discussions) |
 
 ## Setup
 
@@ -56,10 +55,9 @@ Shrine.plugin :restore_cached_data    # extracts metadata for assigned cached fi
 Next, add the `<name>_data` column to the table you want to attach files to. For
 an "image" attachment on a `photos` table this would be an `image_data` column:
 
+```sh
+$ rails generate migration add_image_data_to_photos image_data:text # or image_data:jsonb
 ```
-$ rails generate migration add_image_data_to_photos image_data:text # or :jsonb
-```
-If using `jsonb` consider adding a [gin index] for fast key-value pair searchability within `image_data`.
 
 Now create an uploader class (which you can put in `app/uploaders`) and
 register the attachment on your model:
@@ -135,7 +133,7 @@ Please refer to the [contributing page][Contributing].
 ## Code of Conduct
 
 Everyone interacting in the Shrine project’s codebases, issue trackers, and
-mailing lists is expected to follow the [Shrine code of conduct][CoC].
+discussions is expected to follow the [Shrine code of conduct][CoC].
 
 ## License
 
@@ -176,4 +174,3 @@ The gem is available as open source under the terms of the [MIT License].
 [CoC]: /CODE_OF_CONDUCT.md
 [MIT License]: /LICENSE.txt
 [Contributing]: https://github.com/shrinerb/shrine/blob/master/CONTRIBUTING.md
-[gin index]: https://www.postgresql.org/docs/current/datatype-json.html#JSON-INDEXING

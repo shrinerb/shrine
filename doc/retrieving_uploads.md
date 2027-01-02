@@ -4,31 +4,28 @@ title: Retrieving Uploads
 ---
 
 Uploaded file content is typically retrieved from the storage using a
-`Shrine::UploadedFile` object. This guide explains the various methods of
-retrieving file content and how do they work.
-
-For context, `Shrine::UploadedFile` object is what is returned by the
-attachment reader method on the model instance (e.g. `photo.image`),
-`Shrine::Attacher#get` if you're using the attacher directly, or
-`Shrine#upload` if you're using the uploader directly.
+`Shrine::UploadedFile` object, which is returned by the attachment reader method
+on the model instance (e.g. `photo.image`), `Shrine::Attacher#file`, or
+`Shrine#upload`. This guide explains the various methods of retrieving file
+content and how they work.
 
 ## IO-like interface
 
-In order for `Shrine::UploadedFile` objects to be uploadable to a storage, they
-too conform to Shrine's IO-like interface, meaning they implement `#read`,
-`#rewind`, `#eof?`, and `#close` matching the behaviour of the same methods on
-Ruby's IO class.
+`Shrine::UploadedFile` objects conform to Shrine's IO-like interface, meaning
+they implement `#read`, `#rewind`, `#eof?`, and `#close` matching the behaviour
+of the same methods on Ruby's IO class. This also makes them uploadable to other
+storages.
 
 ```rb
-uploaded_file.eof?   # => false
-uploaded_file.read   # => "..."
-uploaded_file.eof?   # => true
+uploaded_file.eof?   #=> false
+uploaded_file.read   #=> "..."
+uploaded_file.eof?   #=> true
 uploaded_file.rewind # rewinds the underlying IO object
-uploaded_file.eof?   # => false
+uploaded_file.eof?   #=> false
 uploaded_file.close  # closes the underlying IO object (this should be called when you're done)
 ```
 
-These methods are simply delegated on the IO object returned by the
+These methods are delegated to the IO object returned by the
 `Storage#open` method of the underlying Shrine storage. `Storage#open` is
 implicitly called when any of these IO methods are called for the first time.
 
@@ -69,7 +66,7 @@ remote_file.close # closes HTTP connection
 ```
 
 The `Down::ChunkedIO` object will cache downloaded content to disk in order to
-be rewindable, which is used in a places such as metadata extraction.
+be rewindable, which is used in places such as metadata extraction.
 
 ```rb
 remote_file.read(1*1024*1024) # downloads and caches first 1MB
@@ -98,18 +95,15 @@ uploaded_file.read
 uploaded_file.close
 ```
 
-This is useful if you want to control where `Storage#open` will be called. It's
-also useful if you want to pass additional parameters to `Storage#open`, which
-will depend on the storage. For example, if you're using S3 storage and
-server-side encryption, you can pass the necessary server-side-encryption
-parameters to `Shrine::Storage::S3#open`:
+This is useful if you want to control where `Storage#open` will be called, or if
+you want to pass additional storage-specific options to it. For example, with S3
+storage you can pass server-side encryption parameters:
 
 ```rb
-# server-side encryption parameters for S3 storage
 uploaded_file.open(
- sse_customer_algorithm: "AES256",
- sse_customer_key:       "secret_key",
- sse_customer_key_md5:   "secret_key_md5",
+  sse_customer_algorithm: "AES256",
+  sse_customer_key:       "secret_key",
+  sse_customer_key_md5:   "secret_key_md5",
 )
 ```
 
@@ -123,9 +117,8 @@ uploaded_file.open do
 end # underlying IO object is closed
 ```
 
-`Shrine::UploadedFile#open` will return the result of a given block.
-We can use that to safely retrieve the whole content of a file, without
-leaving any temporary files lying around.
+The return value of the block is returned, which you can use to safely retrieve
+the whole content of a file, without leaving any temporary files lying around.
 
 ```rb
 content = uploaded_file.open(&:read) # open, read, and close
@@ -145,7 +138,7 @@ destination.rewind
 destination # holds the file content
 ```
 
-The destination object can be any object that responds to `#write` and returns
+The destination can be any object that responds to `#write` and returns the
 number of bytes written, or a path string.
 
 `Shrine::UploadedFile#stream` will play nicely with
@@ -158,23 +151,21 @@ uploaded_file.open do
 end
 ```
 
-Any additional parameters to `Shrine::UploadeFile#stream` are forwarded to
-`Storage#open`. For example, if you're using S3 storage, you can tell AWS S3 to
-use HTTP compression for the download request:
+Any additional options are forwarded to `Storage#open`:
 
 ```rb
-uploaded_file.stream(destination, response_content_encoding: "gzip")
+uploaded_file.stream(destination, rewindable: false) # skip caching content to disk
 ```
 
 If you want to stream uploaded file content to the response body in a Rack
-application (Rails, Sinatra, Roda etc), see the `rack_response` plugin.
+application (Rails, Sinatra, Roda etc), see the [`rack_response`][rack_response]
+plugin.
 
 ## Downloading
 
 The `Shrine::UploadedFile#download` method can be used to download uploaded
-file content do disk. Internally a temporary file will be created (using the
-`tempfile` standard library) and passed to `Shrine::UploadedFile#stream`. The
-return value is an open `Tempfile` object (a delegate of the `File` class).
+file content to disk. It streams the content into a temporary file, and returns
+an open `Tempfile` object.
 
 ```rb
 tempfile = uploaded_file.download
@@ -185,9 +176,8 @@ tempfile.read   #=> "..."
 tempfile.close! # close and unlink
 ```
 
-Like `Shrine::UploadedFile#open`, `Shrine::UploadedFile#download` accepts a
-block as well. The `Tempfile` object is yielded to the block, and after the
-block finishes it's automatically closed and deleted.
+If a block is given, the `Tempfile` object is yielded to it, and after the block
+finishes it's automatically closed and deleted.
 
 ```rb
 uploaded_file.download do |tempfile|
@@ -197,10 +187,8 @@ uploaded_file.download do |tempfile|
 end # tempfile is closed and deleted
 ```
 
-Since `Shrine::UploadedFile#download` internally uses
-`Shrine::UploadedFile#stream`, it plays nicely with `Shrine::UploadedFile#open`
-as well, meaning it will only open the uploaded file if it's not already
-opened.
+Like `Shrine::UploadedFile#stream`, it will only open the uploaded file if it's
+not already opened.
 
 ```rb
 uploaded_file.open do
@@ -209,18 +197,14 @@ uploaded_file.open do
 end
 ```
 
-Any options passed to `Shrine::UploadedFile#download` are forwarded to
-`Storage#open` (unless the uploaded file was already opened, in which case
-`Storage#open` was already called). For example, if you're using S3 storage,
-you can tell AWS S3 to use HTTP compression for the download request:
-
-```rb
-uploaded_file.download(response_content_encoding: "gzip")
-```
+Any options are forwarded to `Storage#open` (unless the uploaded file was
+already opened, in which case `Storage#open` was already called).
 
 Every time `Shrine::UploadedFile#download` is called, it will make a new copy
 of the uploaded file content. If you plan to retrieve uploaded file content
 multiple times for the same `Shrine::UploadedFile` instance, consider using the
-`tempfile` plugin.
+[`tempfile`][tempfile] plugin.
 
 [`Down::ChunkedIO`]: https://github.com/janko/down#streaming
+[rack_response]: https://shrinerb.com/docs/plugins/rack_response
+[tempfile]: https://shrinerb.com/docs/plugins/tempfile

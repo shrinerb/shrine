@@ -92,8 +92,8 @@ You can disable automatic mirroring and perform mirroring manually:
 Shrine.plugin :mirroring, mirror: { ... }, upload: false, delete: false
 ```
 
-To perform mirroring, you can call `UploadedFile#mirror_upload` and
-`UploadedFile#mirror_delete`:
+To perform mirroring synchronously, you can call `UploadedFile#mirror_upload`
+and `UploadedFile#mirror_delete`:
 
 ```rb
 file = Shrine.upload(io, :store) # upload to :store
@@ -114,5 +114,11 @@ file.mirror_upload_background    # spawn mirror upload background job
 file.delete                      # delete from :store
 file.mirror_delete_background    # spawn mirror delete background job
 ```
+
+The `UploadedFile#trigger_mirror_upload` and
+`UploadedFile#trigger_mirror_delete` methods are what automatic mirroring uses:
+they call the background block if one is registered, otherwise they mirror
+synchronously. They don't do anything if mirroring isn't enabled for the file's
+storage.
 
 [mirroring]: https://github.com/shrinerb/shrine/blob/master/lib/shrine/plugins/mirroring.rb

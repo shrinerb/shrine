@@ -2,14 +2,9 @@
 title: Using Attacher
 ---
 
-This guide explains what is `Shrine::Attacher` and how to use it.
-
-## Introduction
-
 The attachment logic is handled by a `Shrine::Attacher` object. The
-`Shrine::Attachment` module simply provides a convenience layer around a
-`Shrine::Attacher` object, which can be accessed via the `#<name>_attacher`
-attribute.
+`Shrine::Attachment` module is just a convenience layer around it, and exposes
+it via the `#<name>_attacher` method.
 
 ```rb
 class Photo
@@ -31,10 +26,9 @@ attacher.url  # called by `photo.image_url`
 
 The [`model`][model], [`entity`][entity], and [`column`][column] plugins
 provide additional `Shrine::Attacher` methods (such as
-`Shrine::Attacher.from_model` we see above), but in this guide we'll focus only
-on the core `Shrine::Attacher` methods.
-
-So, we'll assume a `Shrine::Attacher` object not backed by any model/entity:
+`Shrine::Attacher.from_model` we see above), but this guide focuses on the core
+`Shrine::Attacher` methods, so we'll assume an attacher that isn't backed by any
+model/entity:
 
 ```rb
 attacher = Shrine::Attacher.new
@@ -167,7 +161,7 @@ attacher.attach(file, location: "path/to/file")           # setting upload locat
 
 ### Uploading
 
-If you want to upload a file to without attaching it, you can use
+If you want to upload a file without attaching it, you can use
 `Attacher#upload`:
 
 ```rb
@@ -176,8 +170,8 @@ attacher.upload(file, :cache)       #=> #<Shrine::UploadedFile storage=:cache ..
 attacher.upload(file, :other_store) #=> #<Shrine::UploadedFile storage=:other_store ...>
 ```
 
-This is useful if you want to attacher [context](#context) such as `:record`
-and `:name` to be automatically passed to the uploader.
+This is useful if you want the attacher [context](#context), such as `:record`
+and `:name`, to be automatically passed to the uploader.
 
 You can also pass additional options for `Shrine#upload`:
 
@@ -290,7 +284,7 @@ attacher.destroy_previous
 
 ### File
 
-The `Attacher#file` is used to retrieve the attached file:
+The `Attacher#file` method returns the attached file:
 
 ```rb
 attacher.file #=> #<Shrine::UploadedFile>
@@ -316,7 +310,7 @@ You can also check whether a file is attached with `Attacher#attached?`:
 attacher.attached? # returns whether file is attached
 ```
 
-If you want to check to which storage a file is uploaded to, you can use
+If you want to check which storage a file is uploaded to, you can use
 `Attacher#cached?` and `Attacher#stored?`:
 
 ```rb
@@ -396,11 +390,11 @@ The attached file can be deleted via `Attacher#destroy_attached`:
 attacher.destroy_attached
 ```
 
-This will not delete cached files, to not interrupt any potential
-[backgrounding] that might be in process.
+This will not delete cached files, so that it doesn't interrupt any potential
+[backgrounding] that might be in progress.
 
-If you want to delete the attached file regardless of storage it's uploaded to,
-you can use `Attacher#destroy`:
+If you want to delete the attached file regardless of which storage it's
+uploaded to, you can use `Attacher#destroy`:
 
 ```rb
 attacher.destroy
@@ -409,7 +403,7 @@ attacher.destroy
 ## Context
 
 The `Attacher#context` hash is automatically forwarded to the uploader on
-`Attacher#upload`. When [`model`][model] or [`entity`][model] plugin is loaded,
+`Attacher#upload`. When the [`model`][model] or [`entity`][entity] plugin is loaded,
 this will include `:record` and `:name` values:
 
 ```rb

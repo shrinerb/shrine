@@ -6,6 +6,11 @@ The [`delete_raw`][delete_raw] plugin will automatically delete raw files that
 have been uploaded. This is especially useful when doing processing, to ensure
 that temporary files have been deleted after upload.
 
+> [!WARNING]
+> This plugin is deprecated and will be removed in Shrine 4. The
+> [`derivatives`][derivatives] plugin already deletes processed files after
+> upload.
+
 ```rb
 plugin :delete_raw
 ```
@@ -25,3 +30,4 @@ uploader.upload(file, delete: false)
 ```
 
 [delete_raw]: https://github.com/shrinerb/shrine/blob/master/lib/shrine/plugins/delete_raw.rb
+[derivatives]: https://shrinerb.com/docs/plugins/derivatives

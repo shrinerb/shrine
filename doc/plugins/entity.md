@@ -60,7 +60,7 @@ photo.image #=> nil
 Calls `Attacher#url`, which returns the URL to the attached file.
 
 ```rb
-photo = Photo.new(image_data: {"id":"foo.jpg","storage":"...","metadata":{...}})
+photo = Photo.new(image_data: '{"id":"foo.jpg","storage":"...","metadata":{...}}')
 photo.image_url #=> "https://example.com/foo.jpg"
 ```
 
@@ -223,33 +223,7 @@ key and current attachment data as value.
 attacher = ImageUploader::Attacher.from_entity(Photo.new, :image)
 attacher.attach(io)
 
-attacher.column_values #=> { :image_data => '{"id":"...","storage":"...","metadata":{...}}' }
-```
-
-The `Attacher#attribute` method returns just the entity attribute from which
-attached file data is read.
-
-```rb
-attacher = ImageUploader::Attacher.from_entity(Photo.new, :image)
-attacher.attribute #=> :image_data
-```
-
-### Entity data
-
-The `Attacher#record` method returns the entity instance from which the
-attacher was loaded.
-
-```rb
-attacher = ImageUploader::Attacher.from_entity(Photo.new, :image)
-attacher.record #=> #<Photo>
-```
-
-The `Attacher#name` method returns the name of the attachment from which the
-attacher was loaded.
-
-```rb
-attacher = ImageUploader::Attacher.from_entity(Photo.new, :image)
-attacher.name #=> :image
+attacher.column_values #=> { image_data: '{"id":"...","storage":"...","metadata":{...}}' }
 ```
 
 ## Serialization

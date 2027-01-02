@@ -2,13 +2,14 @@
 title: Persistence
 ---
 
-This is an internal plugin that provides uniform persistence interface across
+This is an internal plugin that provides a uniform persistence interface across
 different persistence plugins (e.g. [`activerecord`][activerecord],
 [`sequel`][sequel]).
 
-For these activerecord and sequel, atomic persistence is implemented in terms
-of database locks, eg "SELECT... FOR UPDATE". For more discussion of concurrency
-challenges, see the [atomic_helpers] documentation.
+The `activerecord` and `sequel` plugins implement atomic persistence using
+database locks (`SELECT ... FOR UPDATE`). See the
+[`atomic_helpers`][atomic_helpers] plugin docs for the race conditions this
+prevents.
 
 ## Atomic promotion
 
@@ -28,9 +29,9 @@ attacher.stored? #=> true
 ```
 
 After the cached file is uploaded to permanent storage, the record is reloaded
-in order to check whether the attachment hasn't changed, and if it hasn't the
-attachment is persisted. If the attachment has changed,
-`Shrine::AttachmentChanged` exception is raised.
+in order to check whether the attachment has changed. If it hasn't, the
+attachment is persisted, otherwise a `Shrine::AttachmentChanged` exception is
+raised.
 
 If you want to execute code after the attachment change check but before
 persistence, you can pass a block:
@@ -42,7 +43,7 @@ end
 ```
 
 You can pass `:reload` and `:persist` options to change how the record is
-reloaded and pesisted. See the [`atomic_helpers`][atomic_helpers] plugin docs
+reloaded and persisted. See the [`atomic_helpers`][atomic_helpers] plugin docs
 for more details.
 
 Any other options are forwarded to `Attacher#promote`:
@@ -55,23 +56,20 @@ attacher.atomic_promote(metadata: true) # re-extract metadata
 
 If you're updating something based on the attached file
 [asynchronously][backgrounding], you might want to handle the possibility of
-the attachment changing in the meanwhile. You can do that with
+the attachment changing in the meantime. You can do that with
 `Attacher#atomic_persist`:
 
 ```rb
 # in a background job
 attacher.refresh_metadata! # refresh_metadata plugin
-attacher.atomic_persist # persists attachment data
+attacher.atomic_persist    # persists attachment data
 ```
 
-The record is first reloaded in order to check whether the attachment hasn't
-changed, and if it hasn't the attachment is persisted. If the attachment has
-changed, `Shrine::AttachmentChanged` exception is raised.
+The attachment change check works the same way as for atomic promotion.
 
 If you want to execute code after the attachment change check but before
-persistence, you can pass a block. For instance, one way to allow concurrent
-changes to metadata, perhaps in different background workers,  without
-overwriting each other might be:
+persistence, you can pass a block. For example, this allows multiple background
+jobs to update metadata without overwriting each other's changes:
 
 ```rb
 attacher.atomic_persist do |reloaded_attacher|
@@ -82,10 +80,10 @@ end
 ```
 
 You can pass `:reload` and `:persist` options to change how the record is
-reloaded and pesisted. See the [`atomic_helpers`][atomic_helpers] plugin docs
+reloaded and persisted. See the [`atomic_helpers`][atomic_helpers] plugin docs
 for more details.
 
-## Simple Persistence
+## Simple persistence
 
 To simply save attachment changes to the underlying record, use
 `Attacher#persist`:

@@ -25,7 +25,7 @@ Shrine.signature(io, :md5) #=> "9a0364b9e99bb480dd25e1f0284c8555"
 The following hashing algorithms are supported: SHA1, SHA256, SHA384, SHA512,
 MD5, and CRC32.
 
-You can also choose which format will the calculated hash be encoded in:
+You can also choose the encoding format of the calculated hash:
 
 ```rb
 Shrine.calculate_signature(io, :sha256, format: :base64)
@@ -35,8 +35,8 @@ The supported encoding formats are `hex` (default), `base64`, and `none`.
 
 ## Adding metadata
 
-You can then use the `add_metadata` plugin to add a new metadata field with the
-calculated hash.
+You can use the [`add_metadata`][add_metadata] plugin to add a new metadata
+field with the calculated hash.
 
 ```rb
 plugin :add_metadata
@@ -109,3 +109,4 @@ plugin :signature, log_subscriber: nil
 ```
 
 [signature]: https://github.com/shrinerb/shrine/blob/master/lib/shrine/plugins/signature.rb
+[add_metadata]: https://shrinerb.com/docs/plugins/add_metadata

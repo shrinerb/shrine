@@ -50,7 +50,7 @@ end
 <TabItem value="activerecord" label="Active Record">
 
 ```rb
-class AddImageDataToPhotos < ActiveRecord::Migration
+class AddImageDataToPhotos < ActiveRecord::Migration[8.1]
   def change
     add_column :photos, :image_data, :text # or :jsonb
   end
@@ -60,19 +60,20 @@ end
 </TabItem>
 <TabItem value="rails" label="Rails">
 
-```rb
+```sh
 $ rails generate migration add_image_data_to_photos image_data:text # or image_data:jsonb
 ```
 
 </TabItem>
 </Tabs>
 
-If using `jsonb` consider adding a [gin index] for fast key-value pair searchability within `image_data`.
+If you're using `jsonb` and want to query by attachment data, consider adding a
+[GIN index] to the column.
 
 Now you can create an uploader class for the type of files you want to upload,
 and add a virtual attribute for handling attachments using this uploader to
-your model. If you do not care about adding plugins or additional processing,
-you can use `Shrine::Attachment`.
+your model. If you don't need any uploader-specific plugins or logic, you can
+use `Shrine::Attachment` directly.
 
 ```rb
 class ImageUploader < Shrine
@@ -145,7 +146,7 @@ end
 ```erb
 <form action="/photos" method="post" enctype="multipart/form-data">
   <input name="photo[image]" type="hidden" value="<%= @photo.cached_image_data %>" />
-  <input name="photo[image] "type="file" />
+  <input name="photo[image]" type="file" />
   <input type="submit" value="Create" />
 </form>
 ```
@@ -155,9 +156,8 @@ end
 
 Note that the file field needs to go *after* the hidden field, so that
 selecting a new file can always override the cached file in the hidden field.
-Also notice the `enctype="multipart/form-data"` HTML attribute, which is
-required for submitting files through the form (the Rails form builder
-will automatically generate this for you).
+The form also needs the `enctype="multipart/form-data"` HTML attribute, which
+Rails form builders add automatically.
 
 When the form is submitted, in your router/controller you can assign the file
 from request params to the attachment attribute on the model.
@@ -224,13 +224,13 @@ Shrine ships with the following storages:
 
 * [`Shrine::Storage::FileSystem`][FileSystem] – stores files on disk
 * [`Shrine::Storage::S3`][S3] – stores files on [AWS S3] (or [DigitalOcean Spaces], [MinIO], ...)
-* [`Shrine::Storage::Memory`][Memory] – stores file in memory (convenient for [testing][Testing with Shrine])
+* [`Shrine::Storage::Memory`][Memory] – stores files in memory (convenient for [testing][Testing with Shrine])
 
 Here is how we might configure Shrine with S3 storage:
 
 ```rb
 # Gemfile
-gem "aws-sdk-s3", "~> 1.14" # for AWS S3 storage
+gem "aws-sdk-s3", "~> 1.14"
 ```
 ```rb
 require "shrine/storage/s3"
@@ -250,8 +250,8 @@ Shrine.storages = {
 
 The above example sets up S3 for both temporary and permanent storage, which is
 suitable for [direct uploads][presigned upload]. The `:cache` and `:store`
-names are special only in terms that the [attacher] will automatically pick
-them up, you can also register more storage objects under different names.
+names are special only in that the [attacher] will automatically pick them up;
+you can also register more storage objects under different names.
 
 See the [FileSystem]/[S3]/[Memory] storage docs for more details. There are
 [many more Shrine storages][storages] provided by external gems, and you can
@@ -294,12 +294,12 @@ uploader.upload(file) #=> #<Shrine::UploadedFile>
 Some of the tasks performed by `#upload` include:
 
 * extracting [metadata]
-* generating [location]
+* generating the [location]
 * uploading (this is where the [storage] is called)
 * closing the uploaded file
 
-The second argument is a "context" hash which is forwarded to places like
-metadata extraction and location generation, but it has a few special options:
+Any additional options are forwarded to places like metadata extraction and
+location generation, but a few of them have special meaning:
 
 ```rb
 uploader.upload(io, metadata: { "foo" => "bar" })           # add metadata
@@ -309,8 +309,9 @@ uploader.upload(io, upload_options: { acl: "public-read" }) # add options to Sto
 
 ### IO abstraction
 
-Shrine is able to upload any IO-like object that implement methods [`#read`],
-[`#rewind`], [`#eof?`] and [`#close`] whose behaviour matches the [`IO`] class.
+Shrine is able to upload any IO-like object that implements [`#read`],
+[`#rewind`], [`#eof?`] and [`#close`] methods whose behaviour matches the
+[`IO`] class.
 This includes but is not limited to the following objects:
 
 * [`File`](https://ruby-doc.org/core/File.html)
@@ -406,9 +407,11 @@ The easiest way to attach files is with the `Shrine::Attachment` module:
 
 ```rb
 class Photo < Sequel::Model # ActiveRecord::Base
-  include ImageUploader::Attachment.new(:image) #
-  include ImageUploader::Attachment[:image]     # use your preferred syntax
-  include ImageUploader::Attachment(:image)     #
+  include ImageUploader::Attachment(:image)
+  # or
+  include ImageUploader::Attachment[:image]
+  # or
+  include ImageUploader::Attachment.new(:image)
 end
 ```
 
@@ -422,7 +425,7 @@ The included module will add attachment methods for the specified attribute:
 | `#image_attacher` | returns instance of [`Shrine::Attacher`][attacher] which handles the attaching    |
 
 The persistence plugin we loaded will add callbacks that ensure cached files
-are automatically promoted to permanent storage on when record is saved, and
+are automatically promoted to permanent storage when the record is saved, and
 that attachments are deleted when the record is destroyed.
 
 ```rb
@@ -438,7 +441,7 @@ photo.image_data #=> '{"id":"0sdfllasfi842.jpg","storage":"cache","metadata":{..
 # the cached file is promoted to permanent storage and saved to `image_data` column
 photo.save
 photo.image      #=> #<Shrine::UploadedFile ...>
-photo.image_url  #=> "/uploads/store/l02kladf8jlda.jpg"
+photo.image_url  #=> "/uploads/l02kladf8jlda.jpg"
 photo.image_data #=> '{"id":"l02kladf8jlda.jpg","storage":"store","metadata":{...}}'
 
 # the attached file is deleted with the record
@@ -477,7 +480,7 @@ The attacher is what drives attaching files to model instances; you can use it
 as a more explicit alternative to models' attachment interface, or when you
 need something that's not available through the attachment methods.
 
-See [Using Attacher] guide for more details.
+See the [Using Attacher] guide for more details.
 
 ### Temporary storage
 
@@ -503,10 +506,9 @@ attacher.file.storage_key #=> :store
 
 ## Plugin system
 
-By default, Shrine comes with a small core which provides only the essential
-functionality. All additional features are available via [plugins], which also
-ship with Shrine. This way you can choose exactly what and how much Shrine does
-for you, and you load the code only for features that you use.
+Shrine comes with a small core which provides only the essential functionality.
+All additional features are available via [plugins], which also ship with
+Shrine, so you load the code only for features that you use.
 
 ```rb
 Shrine.plugin :instrumentation # adds instrumentation
@@ -526,11 +528,11 @@ If you want to extend Shrine functionality with custom behaviour, you can also
 [create your own plugin][Creating Plugins]. There are also additional [external
 plugins] created by others.
 
-> NOTE: An uploader class will inherit a copy of current superclass' plugin
-> options at the time of subclassing. This means you should *not* load
-> additional plugins on a superclass after the subclass has already been
-> created, because new options will not get applied to the subclass, which
-> can result in errors.
+> [!IMPORTANT]
+> An uploader class inherits a copy of the superclass' plugin options at the
+> time of subclassing. This means you should *not* load additional plugins
+> on a superclass after it has been subclassed, because the new options will not
+> get applied to the subclass, which can result in errors.
 
 ## Metadata
 
@@ -561,14 +563,14 @@ plugin] plugin to have MIME type extracted from file *content* instead.
 
 ```rb
 # Gemfile
-gem "marcel", "~> 0.3"
+gem "marcel", "~> 2.0"
 ```
 ```rb
 Shrine.plugin :determine_mime_type, analyzer: :marcel
 ```
 ```rb
 photo = Photo.new(image: StringIO.new("<?php ... ?>"))
-photo.image.mime_type #=> "application/x-php"
+photo.image.mime_type #=> "text/x-php"
 ```
 
 ### Other metadata
@@ -661,7 +663,7 @@ gem "image_processing", "~> 2.0"
 gem "mini_magick", "~> 5.0"
 ```
 ```rb
-# config/initializers/rails.rb (Rails)
+# config/initializers/shrine.rb (Rails)
 # ...
 Shrine.plugin :derivation_endpoint, secret_key: "<YOUR_SECRET_KEY>"
 ```
@@ -703,7 +705,7 @@ more details.
 The [`validation`][validation plugin] plugin allows performing validation for
 attached files. For common validations, the
 [`validation_helpers`][validation_helpers plugin] plugin provides useful
-validators for built in metadata:
+validators for built-in metadata:
 
 ```rb
 Shrine.plugin :validation_helpers
@@ -721,7 +723,7 @@ end
 user = User.new
 user.cv = File.open("cv.pdf", "rb")
 user.valid? #=> false
-user.errors.to_hash #=> {:cv=>["is too large (max is 5 MB)"]}
+user.errors.to_hash #=> {cv: ["is too large (max is 5 MB)"]}
 ```
 
 For more details, see the [File Validation] guide and
@@ -787,8 +789,9 @@ uploads/
 ...
 ```
 
-> There should always be a random component in the location, so that the ORM
-  dirty tracking is detected properly.
+> [!IMPORTANT]
+> There should always be a random component in the location, so that ORM dirty
+> tracking works properly.
 
 The `Shrine#generate_location` method contains a lot of useful context for the
 upcoming upload:
@@ -824,9 +827,8 @@ photo.image = file
 photo.image = '{"id":"...","storage":"cache","metadata":{...}}'
 ```
 
-On the client side it's highly recommended to use **[Uppy]**, a very flexible
-modern JavaScript file upload library that happens to integrate nicely with
-Shrine.
+On the client side it's recommended to use **[Uppy]**, a JavaScript file upload
+library that integrates nicely with Shrine.
 
 ### Simple direct upload
 
@@ -959,7 +961,7 @@ choice][Backgrounding Libraries]:
 ```rb
 Shrine.plugin :backgrounding
 Shrine::Attacher.promote_block do
-  PromoteJob.perform_async(self.class.name, record.class.name, record.id, name, file_data)
+  PromoteJob.perform_async(self.class.name, record.class.name, record.id, name.to_s, file_data)
 end
 Shrine::Attacher.destroy_block do
   DestroyJob.perform_async(self.class.name, data)
@@ -1013,7 +1015,8 @@ s3 = Shrine.storages[:cache]
 s3.clear! { |object| object.last_modified < Time.now - 7*24*60*60 } # delete files older than 1 week
 ```
 
-For S3, it may be easier and cheaper to use [S3 bucket lifecycle expiration rules](http://docs.aws.amazon.com/AmazonS3/latest/UG/lifecycle-configuration-bucket-no-versioning.html)  instead.
+For S3, it may be easier and cheaper to use a [bucket lifecycle rule][S3
+lifecycle] instead.
 
 ## Logging
 
@@ -1029,11 +1032,11 @@ uploaded_file.download
 uploaded_file.delete
 ```
 ```
-Metadata (32ms) – {:storage=>:store, :io=>StringIO, :uploader=>Shrine}
-Upload (1523ms) – {:storage=>:store, :location=>"ed0e30ddec8b97813f2c1f4cfd1700b4", :io=>StringIO, :upload_options=>{}, :uploader=>Shrine}
-Exists (755ms) – {:storage=>:store, :location=>"ed0e30ddec8b97813f2c1f4cfd1700b4", :uploader=>Shrine}
-Download (1002ms) – {:storage=>:store, :location=>"ed0e30ddec8b97813f2c1f4cfd1700b4", :download_options=>{}, :uploader=>Shrine}
-Delete (700ms) – {:storage=>:store, :location=>"ed0e30ddec8b97813f2c1f4cfd1700b4", :uploader=>Shrine}
+Metadata (32ms) – {storage: :store, io: StringIO, uploader: Shrine}
+Upload (1523ms) – {storage: :store, location: "ed0e30ddec8b97813f2c1f4cfd1700b4", io: StringIO, upload_options: {}, uploader: Shrine}
+Exists (755ms) – {storage: :store, location: "ed0e30ddec8b97813f2c1f4cfd1700b4", uploader: Shrine}
+Download (1002ms) – {storage: :store, location: "ed0e30ddec8b97813f2c1f4cfd1700b4", download_options: {}, uploader: Shrine}
+Delete (700ms) – {storage: :store, location: "ed0e30ddec8b97813f2c1f4cfd1700b4", uploader: Shrine}
 ```
 
 Some plugins add their own instrumentation as well when they detect that the
@@ -1051,9 +1054,9 @@ Some plugins add their own instrumentation as well when they detect that the
 | `remote_url`          | instruments remote URL downloading      |
 | `data_uri`            | instruments data URI parsing            |
 
-For instrumentation, warnings, and other logging, Shrine uses its internal
-logger. You can tell Shrine to use a different logger. For example, if you're
-using Rails, you might want to tell it to use the Rails logger:
+Shrine uses its own logger for instrumentation and warnings, which logs to
+standard output. You can tell it to use a different one, such as the Rails
+logger:
 
 ```rb
 Shrine.logger = Rails.logger
@@ -1077,7 +1080,7 @@ Shrine.logger.level = Logger::WARN
 [S3]: https://shrinerb.com/docs/storage/s3
 [Memory]: https://shrinerb.com/docs/storage/memory
 [Testing with Shrine]: https://shrinerb.com/docs/testing
-[`Shrine::UploadedFile`]: https://shrinerb.com/rdoc/classes/Shrine/UploadedFile/InstanceMethods.html
+[`Shrine::UploadedFile`]: https://shrinerb.com/rdoc/Shrine/UploadedFile/InstanceMethods.html
 
 [attacher]: #attacher
 [attachment]: #attaching
@@ -1100,8 +1103,7 @@ Shrine.logger.level = Logger::WARN
 [AWS S3]: https://aws.amazon.com/s3/
 [MinIO]: https://min.io/
 [DigitalOcean Spaces]: https://www.digitalocean.com/products/spaces/
-[Cloudinary]: https://github.com/shrinerb/shrine-cloudinary
-[GCS]: https://github.com/renchap/shrine-google_cloud_storage
+[S3 lifecycle]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html
 [uppy-s3_multipart]: https://github.com/janko/uppy-s3_multipart
 [tus-ruby-server]: https://github.com/janko/tus-ruby-server
 
@@ -1116,13 +1118,10 @@ Shrine.logger.level = Logger::WARN
 [ImageProcessing]: https://github.com/janko/image_processing
 [ImageProcessing::MiniMagick]: https://github.com/janko/image_processing/blob/master/doc/minimagick.md#readme
 [ImageProcessing::Vips]: https://github.com/janko/image_processing/blob/master/doc/vips.md#readme
-[`file`]: http://linux.die.net/man/1/file
-[Down]: https://github.com/janko/down
 
 [activerecord plugin]: https://shrinerb.com/docs/plugins/activerecord
 [add_metadata plugin]: https://shrinerb.com/docs/plugins/add_metadata
 [backgrounding plugin]: https://shrinerb.com/docs/plugins/backgrounding
-[data_uri plugin]: https://shrinerb.com/docs/plugins/data_uri
 [derivation_endpoint plugin]: https://shrinerb.com/docs/plugins/derivation_endpoint
 [derivatives plugin]: https://shrinerb.com/docs/plugins/derivatives
 [determine_mime_type plugin]: https://shrinerb.com/docs/plugins/determine_mime_type
@@ -1133,7 +1132,6 @@ Shrine.logger.level = Logger::WARN
 [mongoid plugin]: https://github.com/shrinerb/shrine-mongoid
 [presign_endpoint plugin]: https://shrinerb.com/docs/plugins/presign_endpoint
 [pretty_location plugin]: https://shrinerb.com/docs/plugins/pretty_location
-[rack_file plugin]: https://shrinerb.com/docs/plugins/rack_file
 [rom plugin]: https://github.com/shrinerb/shrine-rom
 [sequel plugin]: https://shrinerb.com/docs/plugins/sequel
 [signature plugin]: https://shrinerb.com/docs/plugins/signature
@@ -1153,6 +1151,6 @@ Shrine.logger.level = Logger::WARN
 [`IO`]: https://ruby-doc.org/core/IO.html
 
 [storages]: https://shrinerb.com/docs/external/extensions#storages
-[plugins]: https://shrinerb.com/plugins
+[plugins]: https://github.com/shrinerb/shrine/tree/master/doc/plugins
 [external plugins]: https://shrinerb.com/docs/external/extensions#plugins
-[gin index]: https://www.postgresql.org/docs/current/datatype-json.html#JSON-INDEXING
+[GIN index]: https://www.postgresql.org/docs/current/datatype-json.html#JSON-INDEXING

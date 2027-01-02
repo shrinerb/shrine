@@ -17,7 +17,7 @@ the given data URI string and uploads it to temporary storage:
 ```rb
 photo.image_data_uri = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUA"
 photo.image.mime_type #=> "image/png"
-photo.image.size      #=> 43423
+photo.image.size      #=> 21
 ```
 
 If you're using `Shrine::Attacher` directly, you can use
@@ -26,13 +26,13 @@ If you're using `Shrine::Attacher` directly, you can use
 ```rb
 attacher.assign_data_uri("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUA")
 attacher.file.mime_type #=> "image/png"
-attacher.file.size      #=> 43423
+attacher.file.size      #=> 21
 ```
 
 ## Errors
 
-If the data URI wasn't correctly parsed, an error message will be added to the
-attachment column. You can change the default error message:
+If the data URI couldn't be parsed, a validation error will be added. You can
+change the default error message:
 
 ```rb
 plugin :data_uri, error_message: "data URI was invalid"
@@ -88,7 +88,7 @@ io.size         #=> 21
 io.read         # decoded content
 ```
 
-When the content type is ommited, `text/plain` is assumed. The parser also
+When the content type is omitted, `text/plain` is assumed. The parser also
 supports raw data URIs which aren't base64-encoded.
 
 ```rb
@@ -139,7 +139,7 @@ payload:
 A default log subscriber is added as well which logs these events:
 
 ```
-Data URI (5ms) – {:uploader=>Shrine}
+Data URI (5ms) – {uploader: Shrine}
 ```
 
 You can also use your own log subscriber:
@@ -160,5 +160,5 @@ plugin :data_uri, log_subscriber: nil
 ```
 
 [data_uri]: https://github.com/shrinerb/shrine/blob/master/lib/shrine/plugins/data_uri.rb
-[data URIs]: https://tools.ietf.org/html/rfc2397
+[data URIs]: https://www.rfc-editor.org/rfc/rfc2397
 [HTML5 Canvas]: https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API

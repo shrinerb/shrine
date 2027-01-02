@@ -48,9 +48,9 @@ added to `Attacher#column_values`:
 attacher.assign(io)
 attacher.column_values #=>
 # {
-#   :image_data => '{ ... }',
-#   :image_size => 95724,
-#   :image_type => "image/jpeg",
+#   image_data: '{ ... }',
+#   image_size: 95724,
+#   image_type: "image/jpeg",
 # }
 ```
 

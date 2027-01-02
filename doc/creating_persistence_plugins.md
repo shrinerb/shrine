@@ -75,7 +75,8 @@ end
 ## Attacher
 
 To help define persistence methods on the `Attacher` according to the
-convention, load the `_persistence` plugin as a dependency:
+convention, load the `_persistence` plugin as a dependency (which in turn loads
+[`atomic_helpers`][atomic_helpers]):
 
 ```rb
 module Shrine::Plugins::Raptor
@@ -121,12 +122,14 @@ module Shrine::Plugins::Raptor
 end
 ```
 
+See the built-in [`activerecord`][activerecord] and [`sequel`][sequel] plugins
+for complete examples.
+
 [Writing a Plugin]: https://shrinerb.com/docs/creating-plugins
 [Active Record pattern]: https://www.martinfowler.com/eaaCatalog/activeRecord.html
 [model]: https://shrinerb.com/docs/plugins/model
 [entity]: https://shrinerb.com/docs/plugins/entity
 [Repository pattern]: https://martinfowler.com/eaaCatalog/repository.html
-[backgrounding]: https://shrinerb.com/docs/plugins/backgrounding
 [atomic_helpers]: https://shrinerb.com/docs/plugins/atomic_helpers
-[activerecord]: /lib/shrine/plugins/activerecord.rb
-[sequel]: /lib/shrine/plugins/sequel.rb
+[activerecord]: https://github.com/shrinerb/shrine/blob/master/lib/shrine/plugins/activerecord.rb
+[sequel]: https://github.com/shrinerb/shrine/blob/master/lib/shrine/plugins/sequel.rb

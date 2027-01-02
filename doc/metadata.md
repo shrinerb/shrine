@@ -86,10 +86,9 @@ uploaded_file["mime_type"]
 ## MIME type
 
 By default, the `mime_type` metadata will be copied over from the
-`#content_type` attribute of the input file (if present). However, since
-`#content_type` value comes from the `Content-Type` header of the upload
-request, it's *not guaranteed* to hold the actual MIME type of the file (browser
-determines this header based on file extension).
+`#content_type` attribute of the input file (if present). However, since this
+value comes from the upload request, it's *not guaranteed* to hold the actual
+MIME type of the file.
 
 Moreover, only `ActionDispatch::Http::UploadedFile`, `Shrine::RackFile`, and
 `Shrine::DataFile` objects have `#content_type` defined, so when uploading
@@ -101,14 +100,14 @@ the MIME type from IO *content*:
 
 ```rb
 # Gemfile
-gem "marcel", "~> 0.3"
+gem "marcel", "~> 2.0"
 ```
 ```rb
 Shrine.plugin :determine_mime_type, analyzer: :marcel
 ```
 ```rb
 uploaded_file = uploader.upload StringIO.new("<?php ... ?>")
-uploaded_file.mime_type #=> "application/x-php"
+uploaded_file.mime_type #=> "text/x-php"
 ```
 
 You can choose different analyzers, and even mix-and-match them. See the
@@ -161,7 +160,7 @@ require "exiftool"
 class ImageUploader < Shrine
   plugin :add_metadata
 
-  add_metadata :exif do |io, context|
+  add_metadata :exif do |io, **options|
     Shrine.with_file(io) do |file|
       Exiftool.new(file.path).to_hash
     end
@@ -187,7 +186,7 @@ require "streamio-ffmpeg"
 class VideoUploader < Shrine
   plugin :add_metadata
 
-  add_metadata do |io, context|
+  add_metadata do |io, **options|
     movie = Shrine.with_file(io) { |file| FFMPEG::Movie.new(file.path) }
 
     { "duration"   => movie.duration,
@@ -229,10 +228,11 @@ photo.save # persist changes
 ## Metadata columns
 
 If you want to write any of the metadata values into a separate database column
-on the record, you can use the `metadata_attributes` plugin.
+on the record, you can use the [`metadata_attributes`][metadata_attributes]
+plugin.
 
 ```rb
-Shrine.plugin :metadata_attributes, :mime_type => :type
+Shrine.plugin :metadata_attributes, mime_type: :type
 ```
 ```rb
 photo = Photo.new(image: file)
@@ -243,10 +243,9 @@ photo.image_type #=> "image/jpeg"
 
 When attaching files that were uploaded directly to the cloud or a [tus
 server], Shrine won't automatically extract metadata from them, instead it will
-copy any existing metadata that was set on the client side. The reason why this
-is the default behaviour is because metadata extraction requires (at least
-partially) retrieving file content from the storage, which could potentially be
-expensive depending on the storage and the type of metadata being extracted.
+copy any existing metadata that was set on the client side. This is because
+metadata extraction requires retrieving (at least part of) the file content from
+the storage, which can be expensive.
 
 ```rb
 # no additional metadata will be extracted in this assignment by default
@@ -255,9 +254,9 @@ photo.image = '{"id":"9e6581a4ea1.jpg","storage":"cache","metadata":{...}}'
 
 ### Extracting on attachment
 
-If you want metadata to be automatically extracted on assignment (which is
-useful if you want to validate the extracted metadata or have it immediately
-available for any other reason), you can load the `restore_cached_data` plugin:
+If you want metadata to be automatically extracted on assignment (e.g. because
+you want to validate it), you can load the
+[`restore_cached_data`][restore_cached_data] plugin:
 
 ```rb
 Shrine.plugin :restore_cached_data # automatically extract metadata from cached files on assignment
@@ -277,15 +276,15 @@ photo.image.metadata #=>
 #### A) Extracting with promotion
 
 If you're using [backgrounding], you can extract metadata during background
-promotion using the `refresh_metadata` plugin (which the `restore_cached_data`
-plugin uses internally):
+promotion using the [`refresh_metadata`][refresh_metadata] plugin (which the
+`restore_cached_data` plugin uses internally):
 
 ```rb
 Shrine.plugin :refresh_metadata # allow re-extracting metadata
 Shrine.plugin :backgrounding
 
 Shrine::Attacher.promote_block do
-  PromoteJob.perform_async(self.class.name, record.class.name, record.id, name, file_data)
+  PromoteJob.perform_async(self.class.name, record.class.name, record.id, name.to_s, file_data)
 end
 ```
 ```rb
@@ -299,6 +298,8 @@ class PromoteJob
     attacher = attacher_class.retrieve(model: record, name: name, file: file_data)
     attacher.refresh_metadata! # extract metadata
     attacher.atomic_promote
+  rescue Shrine::AttachmentChanged, ActiveRecord::RecordNotFound
+    # attachment has changed or the record has been deleted, nothing to do
   end
 end
 ```
@@ -312,7 +313,7 @@ MetadataJob.perform_async(
   attacher.class.name,
   attacher.record.class.name,
   attacher.record.id,
-  attacher.name,
+  attacher.name.to_s,
   attacher.file_data,
 )
 ```
@@ -327,6 +328,8 @@ class MetadataJob
     attacher = attacher_class.retrieve(model: record, name: name, file: file_data)
     attacher.refresh_metadata!
     attacher.atomic_persist
+  rescue Shrine::AttachmentChanged, ActiveRecord::RecordNotFound
+    # attachment has changed or the record has been deleted, nothing to do
   end
 end
 ```
@@ -364,6 +367,8 @@ class PromoteJob
     attacher = attacher_class.retrieve(model: record, name: name, file: file_data)
     attacher.refresh_metadata!(background: true) # specify the flag
     attacher.atomic_promote
+  rescue Shrine::AttachmentChanged, ActiveRecord::RecordNotFound
+    # attachment has changed or the record has been deleted, nothing to do
   end
 end
 ```
@@ -394,12 +399,14 @@ class PromoteJob
     end
 
     attacher.atomic_promote
+  rescue Shrine::AttachmentChanged, ActiveRecord::RecordNotFound
+    # attachment has changed or the record has been deleted, nothing to do
   end
 end
 ```
 
 If you're dealing with large files and have metadata extractors that use
-`Shrine.with_file`, you might want to use the `tempfile` plugin to make sure
+`Shrine.with_file`, you might want to use the [`tempfile`][tempfile] plugin to make sure
 the same copy of the uploaded file is reused for both metadata extraction and
 file processing.
 
@@ -415,9 +422,6 @@ end
 # ...
 ```
 
-[`file`]: http://linux.die.net/man/1/file
-[MimeMagic]: https://github.com/minad/mimemagic
-[Marcel]: https://github.com/basecamp/marcel
 [FastImage]: https://github.com/sdsykes/fastimage
 [MiniMagick]: https://github.com/minimagick/minimagick
 [ruby-vips]: https://github.com/libvips/ruby-vips
@@ -425,4 +429,8 @@ end
 [determine_mime_type]: https://shrinerb.com/docs/plugins/determine_mime_type
 [store_dimensions]: https://shrinerb.com/docs/plugins/store_dimensions
 [add_metadata]: https://shrinerb.com/docs/plugins/add_metadata
+[metadata_attributes]: https://shrinerb.com/docs/plugins/metadata_attributes
+[restore_cached_data]: https://shrinerb.com/docs/plugins/restore_cached_data
+[refresh_metadata]: https://shrinerb.com/docs/plugins/refresh_metadata
+[tempfile]: https://shrinerb.com/docs/plugins/tempfile
 [backgrounding]: https://shrinerb.com/docs/plugins/backgrounding

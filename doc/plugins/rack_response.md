@@ -28,7 +28,7 @@ headers #=>
 body    # object that responds to #each and #close
 ```
 
-An example how this can be used in a Rails controller:
+An example of how this can be used in a Rails controller:
 
 ```rb
 class FilesController < ActionController::Base
@@ -121,5 +121,5 @@ uploaded_file.to_rack_response
 ```
 
 [rack_response]: https://github.com/shrinerb/shrine/blob/master/lib/shrine/plugins/rack_response.rb
-[range requests]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Range_requests
-[Rack::Sendfile]: https://www.rubydoc.info/github/rack/rack/Rack/Sendfile
+[range requests]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Range_requests
+[Rack::Sendfile]: https://rack.github.io/rack/main/Rack/Sendfile.html

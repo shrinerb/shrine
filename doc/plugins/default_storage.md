@@ -11,7 +11,8 @@ plugin :default_storage, cache: :other_cache, store: :other_store
 ```
 
 If you want the storage to be dynamic based on `Attacher` data, you can use a
-block, and it will be evaluated in context of the `Attacher` instance:
+block without arguments, which will be evaluated in context of the `Attacher`
+instance:
 
 ```rb
 plugin :default_storage, store: -> {
@@ -23,8 +24,8 @@ plugin :default_storage, store: -> {
 }
 ```
 
-You can also set default storage with `Attacher#default_cache` and
-`Attacher#default_store`:
+You can also set default storage with `Attacher.default_cache` and
+`Attacher.default_store`:
 
 ```rb
 # default temporary storage

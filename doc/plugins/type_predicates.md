@@ -25,7 +25,7 @@ file.audio? # returns true for any "audio/*" MIME type
 file.text?  # returns true for any "text/*" MIME type
 ```
 
-If `mime_type` metadata value is nil, `Shrine::Error` will be raised.
+If `mime_type` metadata value is `nil`, `Shrine::Error` will be raised.
 
 ## Specific predicates
 
@@ -38,7 +38,6 @@ file.type?(:jpg) # returns true if MIME type is "image/jpeg"
 file.type?(:svg) # returns true if MIME type is "image/svg+xml"
 file.type?(:mov) # returns true if MIME type is "video/quicktime"
 file.type?(:ppt) # returns true if MIME type is "application/vnd.ms-powerpoint"
-...
 ```
 
 For convenience, you can create predicate methods for specific file types:
@@ -70,7 +69,7 @@ The following MIME type libraries are supported:
 
 | Name          | Description                                                           |
 | :----         | :---------                                                            |
-| `:mini_mime`  | (**Default**.) Uses [MiniMime] gem to look up MIME type by extension. |
+| `:mini_mime`  | (**Default**). Uses [MiniMime] gem to look up MIME type by extension. |
 | `:mime_types` | Uses [mime-types] gem to look up MIME type by extension.              |
 | `:mimemagic`  | Uses [MimeMagic] gem to look up MIME type by extension.               |
 | `:marcel`     | Uses [Marcel] gem to look up MIME type by extension.                  |
@@ -91,6 +90,6 @@ end
 [type_predicates]: https://github.com/shrinerb/shrine/blob/master/lib/shrine/plugins/type_predicates.rb
 [MiniMime]: https://github.com/discourse/mini_mime
 [mime-types]: https://github.com/mime-types/ruby-mime-types
-[MimeMagic]: https://github.com/minad/mimemagic
-[Marcel]: https://github.com/basecamp/marcel
-[Rack::Mime]: https://github.com/rack/rack/blob/master/lib/rack/mime.rb
+[MimeMagic]: https://github.com/mimemagicrb/mimemagic
+[Marcel]: https://github.com/rails/marcel
+[Rack::Mime]: https://github.com/rack/rack/blob/main/lib/rack/mime.rb

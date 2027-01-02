@@ -3,7 +3,7 @@ id: changing-storage
 title: Migrating File Storage
 ---
 
-This guides shows how to move file attachments to a different storage in 
+This guide shows how to move file attachments to a different storage in
 production, with zero downtime.
 
 Let's assume we have a `Photo` model with an `image` file attachment stored
@@ -42,7 +42,8 @@ Shrine.storages = {
 ## 1. Mirror upload and delete operations
 
 The first step is to start mirroring uploads and deletes made on your current
-storage to the new storage. We can do this by loading the `mirroring` plugin:
+storage to the new storage. We can do this by loading the
+[`mirroring`][mirroring] plugin:
 
 ```rb
 Shrine.plugin :mirroring, mirror: { store: :gcs }
@@ -55,9 +56,9 @@ backgrounding] for better performance.
 
 ## 2. Copy the files
 
-Next step is to copy all remaining files from current storage into the new
-storage using the following script. It fetches the photos in batches, downloads 
-the image, and re-uploads it to the new storage. 
+The next step is to copy all remaining files from the current storage into the
+new storage using the following script. It fetches the photos in batches,
+downloads the image, and re-uploads it to the new storage.
 
 ```rb
 Photo.find_each do |photo|
@@ -79,9 +80,9 @@ uploads will continue being mirrored to the new storage.
 
 ## 3. Update storage
 
-Once all the files are copied over to the new storage, everything should be
-ready for us to update the storage in the Shrine configuration. We can keep
-mirroring, in case the change would need to reverted.
+Once all the files are copied over to the new storage, we can update the storage
+in the Shrine configuration. We can keep mirroring to the old storage, in case
+the change needs to be reverted.
 
 ```rb
 Shrine.storages = {
@@ -107,4 +108,5 @@ Shrine.storages = {
 - Shrine.plugin :mirroring, mirror: { store: :s3 } # mirror to :s3 storage
 ```
 
+[mirroring]: https://shrinerb.com/docs/plugins/mirroring
 [mirroring backgrounding]: https://shrinerb.com/docs/plugins/mirroring#backgrounding

@@ -4,27 +4,18 @@ title: Direct Uploads to S3
 ---
 
 Shrine gives you the ability to upload files directly to Amazon S3 (or any
-other storage service that accepts direct uploads). Uploading directly to a
-storage service is beneficial for several reasons:
+other storage service that accepts direct uploads). This is beneficial for
+several reasons:
 
-* Accepting uploads is resource-intensive for the server, and delegating it to
-  an external service makes scaling easier.
+* Your app doesn't spend resources on accepting uploads, and large uploads
+  aren't subject to request timeouts.
 
-* If both temporary and permanent storage are S3, promoting an S3 file to
-  permanent storage will simply issue an S3 copy request, without any
-  downloading and reuploading.
+* If both temporary and permanent storage are S3, promoting a file to permanent
+  storage will simply issue an S3 copy request, without any downloading and
+  reuploading.
 
-* With multiple servers it's generally not possible to cache files to the disk,
-  unless you're using a distibuted filesystem that's shared between servers.
-
-* On Heroku any uploaded files that aren't part of version control don't persist,
-  they get removed each time you do a new deploy or when the dyno automatically
-  changes the location.
-
-* If your request workers have a timeout configured or you're using Heroku,
-  uploading large files to S3 or any external service inside the
-  request-response lifecycle might not be able to finish before the request
-  times out.
+* It works with multiple servers and with hosts that have an ephemeral
+  filesystem (such as Heroku), where caching files to disk isn't an option.
 
 ## Storage
 
@@ -54,39 +45,12 @@ Shrine.storages = {
 
 ## Bucket CORS configuration
 
-In order to be able upload files directly to your S3 bucket, you'll need to
-update your bucket's CORS configuration, as public uploads are not allowed by
-default. You can do that from the AWS S3 Console by going to your bucket,
-clicking on the "Permissions" tab and then on "CORS Configuration".
+In order to be able to upload files directly to your S3 bucket from the browser,
+you'll need to update your bucket's [CORS configuration][CORS guide]. You can do
+that from the AWS S3 Console, under the "Permissions" tab of your bucket.
 
 If you're using [Uppy], this is the recommended CORS configuration for the
 [AWS S3 plugin][uppy aws-s3] that should work for both POST and PUT uploads:
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<CORSConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
-  <CORSRule>
-    <AllowedOrigin>https://my-app.com</AllowedOrigin>
-    <AllowedMethod>GET</AllowedMethod>
-    <AllowedMethod>POST</AllowedMethod>
-    <AllowedMethod>PUT</AllowedMethod>
-    <MaxAgeSeconds>3000</MaxAgeSeconds>
-    <AllowedHeader>Authorization</AllowedHeader>
-    <AllowedHeader>x-amz-date</AllowedHeader>
-    <AllowedHeader>x-amz-content-sha256</AllowedHeader>
-    <AllowedHeader>content-type</AllowedHeader>
-    <AllowedHeader>content-disposition</AllowedHeader>
-    <ExposeHeader>ETag</ExposeHeader>
-  </CORSRule>
-  <CORSRule>
-    <AllowedOrigin>*</AllowedOrigin>
-    <AllowedMethod>GET</AllowedMethod>
-    <MaxAgeSeconds>3000</MaxAgeSeconds>
-  </CORSRule>
-</CORSConfiguration>
-```
-
-Or in JSON format:
 
 ```json
 [
@@ -112,8 +76,7 @@ Or in JSON format:
 ```
 
 Replace `https://my-app.com` with the URL to your app (in development you can
-set this to `*`). Once you've hit "Save", it may take some time for the
-new CORS settings to be applied.
+set this to `*`).
 
 ## Strategy A (dynamic)
 
@@ -157,8 +120,7 @@ The above will create a `GET /s3/params` route, which internally calls
 to which the file should be uploaded, along with the required POST parameters
 and request headers.
 
-```rb
-# GET /s3/params
+```json
 {
   "method": "post",
   "url": "https://my-bucket.s3-eu-west-1.amazonaws.com",
@@ -190,14 +152,14 @@ uploaded file on the client side (the S3 object key is available as
 `response.body.key` in the `upload-success` event), and write it to the hidden
 attachment field (or send it directly in an AJAX request).
 
-```rb
+```json
 {
   "id": "302858ldg9agjad7f3ls.jpg",
   "storage": "cache",
   "metadata": {
     "size": 943483,
     "filename": "nature.jpg",
-    "mime_type": "image/jpeg",
+    "mime_type": "image/jpeg"
   }
 }
 ```
@@ -212,12 +174,11 @@ upload walkthrough] for adding dynamic direct S3 uploads from scratch, as well
 as the [Roda][roda demo] / [Rails][rails demo] demo app for a complete example
 of multiple direct S3 uploads.
 
-Also, if you're dealing with larger files, you may want to make the uploads
-resumable by using Uppy's [AWS S3][uppy aws-s3-multipart] plugin in multipart
-mode instead, with the [uppy-s3_multipart] gem on the backend. Your back-end
-implementation is similar, just using `Shrine.uppy_s3_multipart` in place of
-`Shrine.presign_endpoint`. Instructions can be found in the [gem
-docs][uppy-s3_multipart shrine].
+If you're dealing with larger files, you may want to make the uploads resumable
+by using Uppy's [AWS S3][uppy aws-s3-multipart] plugin in multipart mode, with
+the [uppy-s3_multipart] gem on the backend. The setup is similar, just using
+`Shrine.uppy_s3_multipart` in place of `Shrine.presign_endpoint`. Instructions
+can be found in the [gem docs][uppy-s3_multipart shrine].
 
 ## Strategy B (static)
 
@@ -226,9 +187,9 @@ docs][uppy-s3_multipart shrine].
 * No JavaScript needed
 
 An alternative to the previous strategy is to generate an S3 upload form on
-page render. The user can then select a file and submit it directly to S3. For
-generating the form can use [`Shrine::Storage::S3#presign`], which returns URL
-and form fields that should be used for the upload.
+page render. The user can then select a file and submit it directly to S3. To
+generate the form you can use [`Shrine::Storage::S3#presign`], which returns the
+URL and form fields that should be used for the upload.
 
 ```rb
 presign_data = Shrine.storages[:cache].presign(
@@ -281,25 +242,23 @@ end
 
 When attaching a file that was uploaded directly to S3, by default Shrine will
 not extract metadata from the file, instead it will simply copy over any
-metadata assigned on the client side. This is the default behaviour because
-extracting metadata requires retrieving file content, which in this case means
-additional HTTP requests.
+metadata assigned on the client side. This is because extracting metadata
+requires retrieving file content, which means additional HTTP requests.
 
-See [this section][metadata direct uploads] or the rationale and instructions
-on how to opt in.
+See [this section][metadata direct uploads] for instructions on how to opt in.
 
 ## Clearing cache
 
 Directly uploaded files won't automatically be deleted from your temporary
 storage, so you'll want to periodically clear them. One way to do that is
-by setting up recurring script which calls `Shrine::Storage::S3#clear!`:
+by setting up a recurring script which calls `Shrine::Storage::S3#clear!`:
 
 ```rb
 s3 = Shrine.storages[:cache]
 s3.clear! { |object| object.last_modified < Time.now - 7*24*60*60 } # delete files older than 1 week
 ```
 
-Alternatively you can add a bucket lifeycle rule to do this for you. This can
+Alternatively you can add a bucket lifecycle rule to do this for you. This can
 be done either from the [AWS Console][lifecycle Console] or via an [API
 call][lifecycle API]:
 
@@ -325,43 +284,13 @@ client.put_bucket_lifecycle_configuration(
 )
 ```
 
-## Eventual consistency
-
-When uploading objects to Amazon S3, sometimes they may not be available
-immediately. This can be a problem when using direct S3 uploads, because
-usually in this case you're using S3 for both cache and store, so the S3 object
-is moved to store soon after caching.
-
-> Amazon S3 provides eventual consistency for some operations, so it is
-> possible that new data will not be available immediately after the upload,
-> which could result in an incomplete data load or loading stale data. COPY
-> operations where the cluster and the bucket are in different regions are
-> eventually consistent. All regions provide read-after-write consistency for
-> uploads of new objects with unique object keys. For more information about
-> data consistency, see [Amazon S3 Data Consistency Model] in the *Amazon Simple
-> Storage Service Developer Guide*.
-
-This means that in certain cases copying from cache to store can fail if it
-happens immediately after uploading to cache. If you start noticing these
-errors, and you're using `backgrounding` plugin, you can tell your
-backgrounding library to perform the job with a delay:
-
-```rb
-Shrine.plugin :backgrounding
-
-Shrine::Attacher.promote_block do
-  # tells a Sidekiq worker to perform in 3 seconds
-  PromoteJob.perform_in(3, self.class.name, record.class.name, record.id, name, file_data)
-end
-```
-
 ## Checksums
 
 You can have AWS S3 verify the integrity of the uploaded data by including a
 checksum generated on the client side in the upload request. For that we'll
-need to include the checksum in the presign request, which we can pass in via
-the `checksum` query parameter. The `:content_md5` parameter is not supported
-in POST presigns, so for this we'll need to switch to PUT.
+need to include the checksum in the presign request, e.g. via a `checksum` query
+parameter. The `:content_md5` parameter is not supported in POST presigns, so
+for this we'll need to switch to PUT.
 
 ```rb
 Shrine.plugin :presign_endpoint, presign_options: -> (request) do
@@ -393,29 +322,23 @@ end
 
 ## Testing
 
-To avoid network requests in your test and development environment, you can use
-[Minio]. Minio is an open source object storage server with AWS S3 compatible
-API which you can run locally. See how to set it up in the [Testing][minio
-setup] guide.
+To avoid network requests in your test and development environment, you can run
+an S3-compatible server such as MinIO locally. See how to set it up in the
+[Testing][minio setup] guide.
 
-[`Shrine::Storage::S3#presign`]: https://shrinerb.com/rdoc/classes/Shrine/Storage/S3.html#method-i-presign
-[`Aws::S3::PresignedPost`]: http://docs.aws.amazon.com/sdk-for-ruby/v3/api/Aws/S3/Bucket.html#presigned_post-instance_method
+[`Shrine::Storage::S3#presign`]: https://shrinerb.com/rdoc/Shrine/Storage/S3.html#method-i-presign
 [direct S3 upload walkthrough]: https://github.com/shrinerb/shrine/wiki/Adding-Direct-S3-Uploads
 [checksum walkthrough]: https://github.com/shrinerb/shrine/wiki/Using-Checksums-in-Direct-Uploads
 [roda demo]: https://github.com/shrinerb/shrine/tree/master/demo
 [rails demo]: https://github.com/erikdahlstrand/shrine-rails-example
 [Uppy]: https://uppy.io
 [uppy aws-s3]: https://uppy.io/docs/aws-s3/
-[uppy aws-s3 cors]: https://uppy.io/docs/aws-s3/#bucket-and-cors-setup
 [uppy aws-s3-multipart]: https://uppy.io/docs/aws-s3/#shouldusemultipartfile
 [uppy-s3_multipart]: https://github.com/janko/uppy-s3_multipart
 [uppy-s3_multipart shrine]: https://github.com/janko/uppy-s3_multipart#shrine
-[Amazon S3 Data Consistency Model]: http://docs.aws.amazon.com/AmazonS3/latest/dev/Introduction.html#ConsistencyMode
-[CORS guide]: http://docs.aws.amazon.com/AmazonS3/latest/dev/cors.html
-[CORS API]: https://docs.aws.amazon.com/sdk-for-ruby/v3/api/Aws/S3/Client.html#put_bucket_cors-instance_method
-[lifecycle Console]: http://docs.aws.amazon.com/AmazonS3/latest/UG/lifecycle-configuration-bucket-no-versioning.html
+[CORS guide]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/cors.html
+[lifecycle Console]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/how-to-set-lifecycle-configuration-intro.html
 [lifecycle API]: https://docs.aws.amazon.com/sdk-for-ruby/v3/api/Aws/S3/Client.html#put_bucket_lifecycle_configuration-instance_method
-[Minio]: https://minio.io
 [minio setup]: https://shrinerb.com/docs/testing#minio
 [metadata direct uploads]: https://shrinerb.com/docs/metadata#direct-uploads
 [content_disposition]: https://github.com/shrinerb/content_disposition

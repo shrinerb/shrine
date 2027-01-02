@@ -22,7 +22,7 @@ class Photo < ActiveRecord::Base
     preserve_files: true,
     default_url:    "/images/:style/missing.png"
 
-  validated_attachment_content_type :image, content_type: "image/jpeg"
+  validates_attachment_content_type :image, content_type: "image/jpeg"
 end
 ```
 
@@ -65,7 +65,7 @@ class Photo < ActiveRecord::Base
       access_key_id:     "abc",
       secret_access_key: "xyz",
     },
-    s3_region: "eu-west-1",
+    s3_region: "eu-west-1"
 end
 ```
 
@@ -106,7 +106,7 @@ columns:
 In contrast, Shrine uses a single `<name>_data` column to store data in JSON
 format:
 
-```rb
+```json
 {
   "id": "path/to/image.jpg",
   "storage": "store",
@@ -140,7 +140,7 @@ Record][activerecord], [Sequel][sequel], [ROM][rom], [Hanami][hanami] and
 
 ```rb
 attacher = ImageUploader::Attacher.new
-attacher.attach File.open("nature.jpg")
+attacher.attach File.open("nature.jpg", "rb")
 attacher.file #=> #<Shrine::UploadedFile id="f4ba5bdbf366ef0b.jpg" ...>
 attacher.url  #=> "https://my-bucket.s3.amazonaws.com/f4ba5bdbf366ef0b.jpg"
 attacher.data #=> { "id" => "f4ba5bdbf366ef0b.jpg", "storage" => "store", "metadata" => { ... } }
@@ -221,12 +221,10 @@ photo.image_derivatives  #=>
 #### Reprocessing versions
 
 Shrine doesn't have a built-in way of regenerating versions, because that has
-to be written and optimized differently depending on what versions have changed
-which persistence library you're using, how many records there are in the table
-etc.
-
-However, there is an extensive guide for [Managing Derivatives], which provides
-instructions on how to make these changes safely and with zero downtime.
+to be written and optimized differently depending on what versions have changed,
+which persistence library you're using etc. The [Managing Derivatives] guide
+provides instructions on how to make these changes safely and with zero
+downtime.
 
 ### Validation
 
@@ -244,6 +242,7 @@ end
 
 ```rb
 class ImageUploader < Shrine
+  plugin :store_dimensions
   plugin :validation_helpers
 
   Attacher.validate do
@@ -266,7 +265,7 @@ class VideoUploader < Shrine
   plugin :validation
 
   add_metadata :duration do |io|
-    FFMPEG::Movie.new(io.path).duration
+    Shrine.with_file(io) { |file| FFMPEG::Movie.new(file.path).duration }
   end
 
   Attacher.validate do
@@ -291,7 +290,7 @@ Shrine.plugin :determine_mime_type, analyzer: :marcel
 ```
 ```rb
 file = uploader.upload StringIO.new("<?php ... ?>")
-file.mime_type #=> "application/x-php"
+file.mime_type #=> "text/x-php"
 ```
 
 ## Migrating from Paperclip
@@ -374,9 +373,6 @@ module PaperclipShrineSynchronization
     )
   end
 
-  # If you'll be using a `:prefix` on your Shrine storage, or you're storing
-  # files on the filesystem, make sure to subtract the appropriate part
-  # from the path assigned to `:id`.
   def shrine_style_file(style)
     location = style.attachment.path(style.name)
     # if you're storing files on disk, make sure to subtract the absolute path
@@ -520,12 +516,12 @@ Alternatively, if you want to generate locations yourself you can override the
 
 ```rb
 class ImageUploader < Shrine
-  def generate_location(io, record: nil, name: nil, **)
+  def generate_location(io, record: nil, metadata: {}, **)
     [ storage_key,
       record && record.class.name.underscore,
       record && record.id,
-      super,
-      io.original_filename ].compact.join("/")
+      generate_uid(io),
+      metadata["filename"] ].compact.join("/")
   end
 end
 ```
@@ -571,12 +567,10 @@ from file content.
 
 ```rb
 # Gemfile
-gem "mimemagic"
+gem "marcel", "~> 2.0"
 ```
 ```rb
-Shrine.plugin :determine_mime_type, analyzer: -> (io, analyzers) do
-  analyzers[:mimemagic].call(io) || analyzers[:file].call(io)
-end
+Shrine.plugin :determine_mime_type, analyzer: :marcel
 ```
 
 #### `:size`
@@ -635,8 +629,8 @@ photo.image.id #=> "photo/342/image/398543qjfdsf.jpg"
 
 #### `#reprocess!`
 
-Shrine doesn't have an equivalent to this, but the [Managing Derivatives]
-guide provides some useful tips on how to do this.
+Shrine doesn't have an equivalent to this, see the [Managing Derivatives] guide
+for instructions.
 
 ### `Paperclip::Storage::S3`
 
@@ -678,7 +672,7 @@ The `#url` method accepts a `:host` option for specifying a CDN host. You can
 use the `url_options` plugin to set it by default:
 
 ```rb
-Shrine.plugin :url_options, store: { host: "http://abc123.cloudfront.net" }
+Shrine.plugin :url_options, store: { host: "https://abc123.cloudfront.net" }
 ```
 
 #### `:path`
@@ -700,7 +694,7 @@ isn't needed.
 [direct uploads]: https://shrinerb.com/docs/getting-started#direct-uploads
 [S3]: https://shrinerb.com/docs/storage/s3
 [image_processing]: https://github.com/janko/image_processing
-[libvips]: http://libvips.github.io/libvips/
+[libvips]: https://www.libvips.org/
 [activerecord]: https://shrinerb.com/docs/plugins/activerecord
 [sequel]: https://shrinerb.com/docs/plugins/sequel
 [rom]: https://github.com/shrinerb/shrine-rom

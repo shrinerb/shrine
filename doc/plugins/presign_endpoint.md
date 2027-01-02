@@ -36,8 +36,7 @@ The above will create a `GET /images/presign` endpoint, which calls `#presign`
 on the storage and returns the HTTP verb, URL, params, and headers needed for a
 single upload directly to the storage service, in JSON format.
 
-```rb
-# GET /images/presign
+```json
 {
   "method": "post",
   "url": "https://my-bucket.s3-eu-west-1.amazonaws.com",
@@ -115,9 +114,9 @@ plugin :presign_endpoint, presign_options: -> (request) do
   type     = request.params["type"]
 
   {
-    content_length_range: 0..(10*1024*1024),                  # limit filesize to 10MB
-    content_disposition: ContentDisposition.inline(filename), # download with original filename
-    content_type:        type,                                # set correct content type
+    content_length_range: 0..(10*1024*1024),                   # limit filesize to 10MB
+    content_disposition:  ContentDisposition.inline(filename), # download with original filename
+    content_type:         type,                                # set correct content type
   }
 end
 ```
@@ -135,7 +134,7 @@ option:
 ```rb
 plugin :presign_endpoint, presign: -> (id, options, request) do
   # return a Hash with :method, :url, :fields, and :headers keys
-  Shrine.storages[:cache].presign(id, options)
+  Shrine.storages[:cache].presign(id, **options)
 end
 ```
 
@@ -156,14 +155,14 @@ end
 You can override any of the options above when creating the endpoint/response:
 
 ```rb
-Shrine.presign_endpoint(:cache, presign_location: "${filename}")
+Shrine.presign_endpoint(:cache, presign_options: { ... })
 # or
-Shrine.presign_response(:cache, env, presign_location: "${filename}")
+Shrine.presign_response(:cache, request.env, presign_options: { ... })
 ```
 
 [presign_endpoint]: https://github.com/shrinerb/shrine/blob/master/lib/shrine/plugins/presign_endpoint.rb
 [Uppy]: https://uppy.io
 [Amazon S3]: https://aws.amazon.com/s3/
-[Google Cloud Storage]: https://cloud.google.com/storage/
-[Microsoft Azure Storage]: https://azure.microsoft.com/en-us/services/storage/
+[Google Cloud Storage]: https://cloud.google.com/storage
+[Microsoft Azure Storage]: https://azure.microsoft.com/en-us/products/category/storage/
 [content_disposition]: https://github.com/shrinerb/content_disposition
