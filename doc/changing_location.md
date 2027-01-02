@@ -95,7 +95,7 @@ end
 ```
 ```rb
 class MoveFilesJob
-  include Sidekiq::Worker
+  include Sidekiq::Job
 
   def perform(attacher_class, record_class, record_id, name, file_data)
     attacher_class = Object.const_get(attacher_class)

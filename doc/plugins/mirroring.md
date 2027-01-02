@@ -60,7 +60,7 @@ end
 ```
 ```rb
 class MirrorUploadJob
-  include Sidekiq::Worker
+  include Sidekiq::Job
 
   def perform(shrine_class, file_data)
     shrine_class = Object.const_get(shrine_class)
@@ -72,7 +72,7 @@ end
 ```
 ```rb
 class MirrorDeleteJob
-  include Sidekiq::Worker
+  include Sidekiq::Job
 
   def perform(shrine_class, file_data)
     shrine_class = Object.const_get(shrine_class)

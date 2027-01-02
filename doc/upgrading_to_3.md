@@ -178,7 +178,7 @@ end
 ```
 ```rb
 class PromoteJob
-  include Sidekiq::Worker
+  include Sidekiq::Job
 
   def perform(attacher_class, record_class, record_id, name, file_data)
     attacher_class = Object.const_get(attacher_class)
@@ -193,7 +193,7 @@ end
 ```
 ```rb
 class DestroyJob
-  include Sidekiq::Worker
+  include Sidekiq::Job
 
   def perform(attacher_class, data)
     attacher_class = Object.const_get(attacher_class)
@@ -213,7 +213,7 @@ format have been drained.
 
 ```rb
 class PromoteJob
-  include Sidekiq::Worker
+  include Sidekiq::Job
 
   def perform(*args)
     if args.one?
@@ -238,7 +238,7 @@ end
 ```
 ```rb
 class DestroyJob
-  include Sidekiq::Worker
+  include Sidekiq::Job
 
   def perform(*args)
     if args.one?
@@ -434,7 +434,7 @@ creation in the `PromoteJob` instead of the controller:
 
 ```rb
 class PromoteJob
-  include Sidekiq::Worker
+  include Sidekiq::Job
 
   def perform(attacher_class, record_class, record_id, name, file_data)
     attacher_class = Object.const_get(attacher_class)
