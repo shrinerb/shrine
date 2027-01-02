@@ -38,14 +38,14 @@ Running tests
 
 The test suite requires that you have the following installed:
 
-* [libmagic]
+* [ImageMagick]
 * [SQLite]
 * [libvips]
 
 With Homebrew this would be:
 
 ```sh
-$ brew install libmagic sqlite vips
+$ brew install imagemagick sqlite vips
 ```
 
 The test suite is best run using Rake:
@@ -62,7 +62,7 @@ discussions is expected to follow the [Shrine code of conduct].
 
 [GitHub Discussions]: https://github.com/shrinerb/shrine/discussions
 [Shrine code of conduct]: https://github.com/shrinerb/shrine/blob/master/CODE_OF_CONDUCT.md
-[libmagic]: https://github.com/file/file
+[ImageMagick]: https://imagemagick.org
 [libvips]: https://www.libvips.org/install.html
 [SQLite]: https://www.sqlite.org
 [Design of Shrine]: /doc/design.md#readme
