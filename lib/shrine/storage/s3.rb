@@ -38,7 +38,7 @@ class Shrine
       # : By default an `Aws::S3::Client` instance is created internally from
       #   additional options, but you can use this option to provide your own
       #   client. This can be an `Aws::S3::Client` or an
-      #   `Aws::S3::Encryption::Client` object.
+      #   `Aws::S3::EncryptionV3::Client` object.
       #
       # :prefix
       # : "Directory" inside the bucket to store files into.
@@ -369,7 +369,7 @@ class Shrine
         key.gsub(/[^\/]+/) { |segment| CGI.escape(segment.encode("UTF-8")).gsub("+", "%20").gsub("%7E", "~") }
       end
 
-      # Adds support for Aws::S3::Encryption::Client.
+      # Adds support for S3 encryption clients (e.g. Aws::S3::EncryptionV3::Client).
       module ClientSideEncryption
         attr_reader :encryption_client
 
@@ -395,7 +395,7 @@ class Shrine
         def get(id, **)
           return super unless encryption_client
 
-          # Encryption client v2 warns against streaming download, so we first
+          # Encryption client warns against streaming download, so we first
           # download all content into a file.
           tempfile = Tempfile.new("shrine-s3", binmode: true)
           encryption_client.get_object(response_target: tempfile, bucket: bucket.name, key: object_key(id), **)
