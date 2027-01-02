@@ -13,6 +13,16 @@ describe Shrine::Plugins::UploadOptions do
     @uploader.upload(fakeio)
   end
 
+  it "accepts a block returning nil" do
+    @shrine.plugin :upload_options, store: -> (io, _) { nil }
+
+    @uploader.storage.expects(:upload).with { |*, o| o.keys == [:shrine_metadata] }
+    @uploader.upload(fakeio)
+
+    @uploader.storage.expects(:upload).with { |*, o| o[:foo] == "foo" }
+    @uploader.upload(fakeio, upload_options: { foo: "foo" })
+  end
+
   it "accepts a hash" do
     @shrine.plugin :upload_options, store: { foo: "foo" }
     @uploader.storage.expects(:upload).with { |*, o| o[:foo] == "foo" }

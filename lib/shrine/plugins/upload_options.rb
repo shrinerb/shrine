@@ -19,8 +19,9 @@ class Shrine
         end
 
         def get_upload_options(io, options)
-          upload_options = find_upload_options || {}
+          upload_options = find_upload_options
           upload_options = upload_options.call(io, options) if upload_options.respond_to?(:call)
+          upload_options ||= {}
           upload_options = upload_options.merge(options[:upload_options]) if options[:upload_options]
           upload_options
         end
