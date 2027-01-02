@@ -411,6 +411,12 @@ class Shrine
 
           [chunks, tempfile.size]
         end
+
+        # Encrypted objects cannot be copied, because the key needed for
+        # decryption is stored in object metadata, which isn't copied over.
+        def copyable?(io)
+          super && !encryption_client && !io.storage.encryption_client
+        end
       end
 
       prepend ClientSideEncryption

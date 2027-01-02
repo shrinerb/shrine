@@ -26,6 +26,29 @@ describe Shrine::Storage::S3 do
     )
   end
 
+  # stubs downloads to return the object that was last uploaded
+  def stub_encrypted_download(client)
+    request = client.api_requests.reverse.find { |r| r[:operation_name] == :put_object }
+    content = request[:params][:body].tap(&:rewind).read
+
+    client.stub_responses(:get_object, -> (context) {
+      response = {
+        content_length: content.length,
+        metadata: request[:params][:metadata].transform_values(&:to_s),
+      }
+
+      # encryption client sends a ranged request fetching the cipher auth tag
+      if context.params[:range]
+        bytes = Integer(context.params[:range][/\d+$/])
+        response[:body] = content[-bytes..-1]
+      else
+        response[:body] = content
+      end
+
+      response
+    })
+  end
+
   describe "#initialize" do
     it "raises an appropriate error when :bucket is nil" do
       error = assert_raises(ArgumentError) { s3(bucket: nil) }
@@ -234,6 +257,40 @@ describe Shrine::Storage::S3 do
         assert_equal :copy_object, @s3.client.api_requests[0][:operation_name]
         assert_equal "prefix/foo", @s3.client.api_requests[0][:params][:key]
       end
+
+      it "reuploads when encryption client is used" do
+        @s3 = @shrine.storages[:s3] = s3(client: encryption_client)
+        @s3.upload(fakeio("file"), "bar")
+        stub_encrypted_download(@s3.client)
+
+        @s3.upload(@shrine.uploaded_file(id: "bar", storage: "s3", metadata: { "size" => 4 }), "foo")
+        refute_includes @s3.client.api_requests.map { |request| request[:operation_name] }, :copy_object
+        assert_equal :put_object, @s3.client.api_requests.last[:operation_name]
+        assert_equal "foo",       @s3.client.api_requests.last[:params][:key]
+
+        stub_encrypted_download(@s3.client)
+        assert_equal "file", @s3.open("foo").read
+      end
+
+      it "reuploads when only source storage uses encryption client" do
+        source = @shrine.storages[:encrypted_s3] = s3(client: encryption_client)
+        source.upload(fakeio("file"), "bar")
+        stub_encrypted_download(source.client)
+
+        @s3.upload(@shrine.uploaded_file(id: "bar", storage: "encrypted_s3", metadata: { "size" => 4 }), "foo")
+        assert_equal [:put_object], @s3.client.api_requests.map { |request| request[:operation_name] }
+      end
+
+      it "reuploads when only destination storage uses encryption client" do
+        @s3.client.stub_responses(:get_object, status_code: 200, headers: { "content-length" => "4" }, body: "file")
+
+        destination = s3(client: encryption_client)
+        destination.upload(@shrine.uploaded_file(id: "bar", storage: "s3", metadata: { "size" => 4 }), "foo")
+        assert_equal [:put_object], destination.client.api_requests.map { |request| request[:operation_name] }
+
+        stub_encrypted_download(destination.client)
+        assert_equal "file", destination.open("foo").read
+      end
     end
 
     it "forwards mime_type metadata" do
@@ -348,24 +405,7 @@ describe Shrine::Storage::S3 do
 
       @s3.upload(fakeio("file"), "foo")
 
-      content = @s3.client.api_requests[0][:params][:body].read
-
-      @s3.client.stub_responses(:get_object, -> (context) {
-        response = {
-          content_length: content.length,
-          metadata: @s3.client.api_requests[0][:params][:metadata].inject({}) { |h, (k, v)| h.merge(k => v.to_s) },
-        }
-
-        # encryption client sends a ranged request fetching the cipher auth tag
-        if context.params[:range]
-          bytes = Integer(context.params[:range][/\d+$/])
-          response[:body] = content[-bytes..-1]
-        else
-          response[:body] = content
-        end
-
-        response
-      })
+      stub_encrypted_download(@s3.client)
 
       io = @s3.open("foo", response_content_disposition: "attachment")
       assert_equal 4,      io.size
