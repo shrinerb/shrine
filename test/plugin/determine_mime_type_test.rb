@@ -149,6 +149,16 @@ describe Shrine::Plugins::DetermineMimeType do
         @shrine.plugin :determine_mime_type, analyzer: :marcel, analyzer_options: { filename_fallback: true }
         assert_equal "image/jpeg", @shrine.determine_mime_type(fakeio("😃", filename: "smile.jpeg"))
       end
+
+      it "determines MIME type of unlinked tempfiles from content when using filename fallback" do
+        @shrine.plugin :determine_mime_type, analyzer: :marcel, analyzer_options: { filename_fallback: true }
+        tempfile = Tempfile.new
+        tempfile.unlink
+        IO.copy_stream(image, tempfile)
+        tempfile.rewind
+
+        assert_equal "image/jpeg", @shrine.determine_mime_type(tempfile)
+      end
     end
   end
 
@@ -173,6 +183,13 @@ describe Shrine::Plugins::DetermineMimeType do
     it "returns nil when input is not a file" do
       assert_nil @shrine.determine_mime_type(fakeio)
     end
+
+    it "returns nil for unlinked tempfiles" do
+      tempfile = Tempfile.new(["image", ".png"])
+      tempfile.unlink
+
+      assert_nil @shrine.determine_mime_type(tempfile)
+    end
   end
 
   describe ":mini_mime analyzer" do
@@ -195,6 +212,13 @@ describe Shrine::Plugins::DetermineMimeType do
 
     it "returns nil when input is not a file" do
       assert_nil @shrine.determine_mime_type(fakeio)
+    end
+
+    it "returns nil for unlinked tempfiles" do
+      tempfile = Tempfile.new(["image", ".png"])
+      tempfile.unlink
+
+      assert_nil @shrine.determine_mime_type(tempfile)
     end
   end
 
