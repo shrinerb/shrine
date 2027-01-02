@@ -95,6 +95,7 @@ source 'https://rubygems.org' do
   gem "activerecord" # replace with gem "sequel" if you're using it
   gem 'shrine'
   gem "down"
+  gem "sqlite3"
 end
 ```
 
@@ -115,6 +116,7 @@ gemfile do
   source 'https://rubygems.org'
   gem "activerecord" # replace with gem "sequel" if you're using it
   gem 'shrine'
+  gem "sqlite3"
 end
 
 # include the rest of the template script below:
