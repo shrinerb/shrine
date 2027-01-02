@@ -35,6 +35,7 @@ direct uploads for fully asynchronous user experience.
 
   gem.add_dependency "down", ">= 6.1.2", "< 7"
   gem.add_dependency "content_disposition", "~> 1.0"
+  gem.add_dependency "logger", "~> 1.0"
 
   gem.add_development_dependency "rdoc", "~> 8.0" unless RUBY_ENGINE == "jruby"
 

@@ -12,6 +12,8 @@
 
 * Fix `LoadError` on Ruby 3.4+ in `data_uri`, `download_endpoint`, `derivation_endpoint` and `signature` plugins when the `base64` gem isn't in the bundle (@janko)
 
+* Add `logger` as a dependency, fixing `LoadError` on Ruby 4.0+ when it isn't in the bundle (@janko)
+
 ## 3.12.2 (2027-01-01)
 
 * `derivation_endpoint` – Strip only the last file extension from the source id in the default upload location, so that with `upload: true` source files such as `john.doe/avatar.jpg` and `john.smith/avatar.jpg` don't share derivatives ([GHSA-9qxw-m972-p726](https://github.com/shrinerb/shrine/security/advisories/GHSA-9qxw-m972-p726)) (@janko)
