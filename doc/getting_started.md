@@ -393,9 +393,9 @@ For more details, see the [Retrieving Uploads] guide and
 To attach uploaded files to database records, Shrine offers an attachment
 interface built on top of uploaders and uploaded files. There are integrations
 for various persistence libraries ([ActiveRecord][activerecord plugin],
-[Sequel][sequel plugin], [ROM][rom plugin], [Hanami][hanami plugin],
-[Mongoid][mongoid plugin]), but you can also attach files to plain structs
-([mutable][model plugin] or [immutable][entity plugin]).
+[Sequel][sequel plugin], [ROM][rom plugin], [Mongoid][mongoid plugin]), but you
+can also attach files to plain structs ([mutable][model plugin] or
+[immutable][entity plugin]).
 
 ```rb
 Shrine.plugin :sequel # :activerecord
@@ -1126,7 +1126,6 @@ Shrine.logger.level = Logger::WARN
 [derivatives plugin]: https://shrinerb.com/docs/plugins/derivatives
 [determine_mime_type plugin]: https://shrinerb.com/docs/plugins/determine_mime_type
 [instrumentation plugin]: https://shrinerb.com/docs/plugins/instrumentation
-[hanami plugin]: https://github.com/katafrakt/hanami-shrine
 [model plugin]: https://shrinerb.com/docs/plugins/model
 [entity plugin]: https://shrinerb.com/docs/plugins/entity
 [mongoid plugin]: https://github.com/shrinerb/shrine-mongoid

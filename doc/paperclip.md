@@ -135,8 +135,8 @@ into separate columns.
 
 While Paperclip works only with Active Record, Shrine is designed to integrate
 with any persistence library (there are integrations for [Active
-Record][activerecord], [Sequel][sequel], [ROM][rom], [Hanami][hanami] and
-[Mongoid][mongoid]), and can also be used standalone:
+Record][activerecord], [Sequel][sequel], [ROM][rom] and [Mongoid][mongoid]), and
+can also be used standalone:
 
 ```rb
 attacher = ImageUploader::Attacher.new
@@ -698,5 +698,4 @@ isn't needed.
 [activerecord]: https://shrinerb.com/docs/plugins/activerecord
 [sequel]: https://shrinerb.com/docs/plugins/sequel
 [rom]: https://github.com/shrinerb/shrine-rom
-[hanami]: https://github.com/katafrakt/hanami-shrine
 [mongoid]: https://github.com/shrinerb/shrine-mongoid

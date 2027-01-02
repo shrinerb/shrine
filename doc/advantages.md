@@ -32,7 +32,6 @@ Shrine.plugin :activerecord
 Shrine.plugin :sequel
 Shrine.plugin :mongoid # https://github.com/shrinerb/shrine-mongoid
 Shrine.plugin :rom # https://github.com/shrinerb/shrine-rom
-Shrine.plugin :hanami # https://github.com/katafrakt/hanami-shrine
 ```
 
 ## Simplicity

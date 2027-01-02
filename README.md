@@ -7,7 +7,7 @@ Shrine is a toolkit for handling file attachments in Ruby applications. Some hig
 * **Modular design** – the [plugin system] allows you to load only the functionality you need
 * **Memory friendly** – streaming uploads and [downloads][Retrieving Uploads] make it work great with large files
 * **Cloud storage** – store files on [disk][FileSystem], [AWS S3][S3], [Google Cloud][GCS], [Cloudinary] and others
-* **Persistence integrations** – works with [Sequel], [ActiveRecord], [ROM], [Hanami], [Mongoid] and others
+* **Persistence integrations** – works with [Sequel], [ActiveRecord], [ROM], [Mongoid] and others
 * **Flexible processing** – generate thumbnails [eagerly] or [on-the-fly] using [ImageMagick] or [libvips]
 * **Metadata validation** – [validate files][validation] based on [extracted metadata][metadata]
 * **Direct uploads** – upload asynchronously [to your app][simple upload] or [to the cloud][presigned upload] using [Uppy]
@@ -150,7 +150,6 @@ The gem is available as open source under the terms of the [MIT License].
 [Sequel]: https://shrinerb.com/docs/plugins/sequel
 [ActiveRecord]: https://shrinerb.com/docs/plugins/activerecord
 [ROM]: https://github.com/shrinerb/shrine-rom
-[Hanami]: https://github.com/katafrakt/hanami-shrine
 [Mongoid]: https://github.com/shrinerb/shrine-mongoid
 [eagerly]: https://shrinerb.com/docs/getting-started#eager-processing
 [on-the-fly]: https://shrinerb.com/docs/getting-started#on-the-fly-processing

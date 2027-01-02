@@ -6,7 +6,6 @@ title: Miscellaneous
 
 | Demo                                                                                | Description                                      |
 | :---                                                                                | :----------                                      |
-| [Hanami demo](https://github.com/katafrakt/hanami-shrine-example)                   | Shows file attachment in [Hanami]                |
 | [Crop demo](https://github.com/shrinerb/shrine-crop-example)                        | Shows image cropping using [Cropper.js]          |
 | [Rails demo](https://github.com/erikdahlstrand/shrine-rails-example)                | Shows direct upload in [Rails]                   |
 | [Resumable uploads demo](https://github.com/shrinerb/shrine-tus-demo)               | Shows resumable direct upload on [tus]           |
@@ -20,7 +19,6 @@ title: Miscellaneous
 | :------                                 | :----------                                                             |
 | [CortexCMS](https://docs.cortexcms.org) | An open source, enterprise content management and distribution platform |
 
-[Hanami]: https://hanakai.org/hanami
 [Cropper.js]: https://github.com/fengyuanchen/cropperjs
 [Rails]: https://rubyonrails.org/
 [tus]: https://tus.io/
