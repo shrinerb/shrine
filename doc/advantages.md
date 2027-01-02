@@ -105,9 +105,9 @@ dependencies, but you only need to load them if you're using those plugins.
 Moreover, Shrine often gives you the ability to choose between multiple
 alternative dependencies for doing the same task. For example, the
 `determine_mime_type` plugin allows you to choose between the [`file`] command,
-[FileMagic], [FastImage], [MimeMagic], or [Marcel] gem for determining the MIME
-type, while the `store_dimensions` plugin can extract dimensions using
-[FastImage], [MiniMagick], or [ruby-vips] gem.
+[FastImage], [MimeMagic], or [Marcel] gem for determining the MIME type, while
+the `store_dimensions` plugin can extract dimensions using [FastImage],
+[MiniMagick], or [ruby-vips] gem.
 
 ```rb
 Shrine.plugin :determine_mime_type, analyzer: :marcel
@@ -366,7 +366,6 @@ Rack components for each type of upload:
 [Down]: https://github.com/janko/down
 [ContentDisposition]: https://github.com/shrinerb/content_disposition
 [`file`]: https://linux.die.net/man/1/file
-[FileMagic]: https://github.com/blackwinter/ruby-filemagic
 [FastImage]: https://github.com/sdsykes/fastimage
 [MimeMagic]: https://github.com/mimemagicrb/mimemagic
 [Marcel]: https://github.com/rails/marcel
