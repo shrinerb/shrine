@@ -113,7 +113,7 @@ Shrine.opts #=>
 #   default_storage: { store: :other_store },
 #   column: { serializer: Shrine::Plugins::Column::JsonSerializer },
 #   model: { cache: true },
-#   activerecord: { callbacks: true, validations: true } }
+#   activerecord: { callbacks: true, validations: true, attribute_types: false } }
 ```
 
 Each `Shrine` subclass has its own copy of the core classes, storages and
