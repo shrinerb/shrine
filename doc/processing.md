@@ -520,7 +520,7 @@ gem "shrine-imgix"
 ```
 ```rb
 Shrine.plugin :derivatives
-Shrine.plugin :imgix, client: { host: "my-app.imgix.net", secure_url_token: "secret" }
+Shrine.plugin :imgix, client: { domain: "my-app.imgix.net", secure_url_token: "secret" }
 ```
 ```rb
 require "down/http"
