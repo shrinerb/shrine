@@ -249,7 +249,7 @@ class Shrine
       storage.upload(io, location, shrine_metadata: metadata, **upload_options)
     ensure
       io.close             if close
-      File.unlink(io.path) if delete && io.respond_to?(:path) && File.exist?(io.path)
+      File.unlink(io.path) if delete && io.respond_to?(:path) && io.path && File.exist?(io.path)
     end
 
     # Attempts to extract the appropriate filename from the IO object.

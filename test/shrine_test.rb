@@ -398,6 +398,13 @@ describe Shrine do
       refute File.exist?(file.path)
     end
 
+    it "accepts :delete option for unlinked tempfiles" do
+      tempfile = Tempfile.new
+      tempfile.unlink
+
+      assert_kind_of Shrine::UploadedFile, @uploader.upload(tempfile, delete: true)
+    end
+
     it "doesn't error when storage already closed the file" do
       @uploader.storage.instance_eval { def upload(io, id, **); super; io.close; end }
       @uploader.upload(fakeio)
